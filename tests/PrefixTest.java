@@ -19,7 +19,10 @@ public final class PrefixTest {
         try (java.io.InputStream in = PrefixTest.class.getResourceAsStream("/JAuth/fonts/digital.ttf")) {
             font=Font.createFont(Font.TRUETYPE_FONT,in);
         } catch (Exception e) { throw new AssertionError(e); }
-        AuthenticatorGUI ui = new AuthenticatorGUI(new BufferedImage(1,1,2),font);
+        BufferedImage lcd;
+        try { lcd=javax.imageio.ImageIO.read(PrefixTest.class.getResource("/JAuth/logo/lcd3.png")); }
+        catch (Exception e) { throw new AssertionError(e); }
+        AuthenticatorGUI ui = new AuthenticatorGUI(lcd,font);
         if (ui.firstFrame.isShowing() && ui.newPass.getHeight()<36) throw new AssertionError("Create PIN");
         ui.firstFrame.dispose();
         ui.showEditWindow();
@@ -90,7 +93,7 @@ public final class PrefixTest {
                 restored.vault.toggle();
                 restored.nameButton.setText("  Example Company");
                 restored.codeField.setText("123 456");
-                restored.progressLabel.setText("------------");
+                restored.progressLabel.setText("-".repeat(15));
                 for (int percent : new int[]{75,90,100,125,150,175,200,100}) {
                     restored.setZoom(percent,false);
                     Dimension compact=host.getSize();
@@ -110,6 +113,16 @@ public final class PrefixTest {
                         restored.vault.toggle();
                         if (!compact.equals(host.getSize())) throw new AssertionError("Collapse "+host.getSize());
                     }
+                    int edge=restored.px(19);
+                    for (JLabel part : new JLabel[]{restored.codeField,restored.copyLabel,
+                            restored.nextLabel,restored.progressLabel}) {
+                        if (!part.getFont().getFontName().equals(restored.font.getFontName())
+                                || part.getY()<edge || part.getY()+part.getHeight()>compact.height-edge
+                                || part.getFontMetrics(part.getFont()).stringWidth(part.getText())>part.getWidth())
+                            throw new AssertionError("LCD bounds or font at "+percent);
+                    }
+                    if (restored.progressLabel.getY()<restored.codeField.getY()+restored.codeField.getHeight())
+                        throw new AssertionError("Timer overlaps digits");
                     if (restored.nameButton.getHeight()<restored.nameButton.getPreferredSize().height ||
                         restored.codeField.getWidth()<restored.codeField.getPreferredSize().width)
                         throw new AssertionError("Clipping at "+percent+" "+restored.codeField.getPreferredSize());
