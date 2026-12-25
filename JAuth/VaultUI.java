@@ -12,7 +12,22 @@ final class VaultUI {
     private final AuthenticatorGUI ui;
     private final JPanel list = new JPanel(new GridLayout(0,1,0,3));
     private final JScrollPane scroll = new JScrollPane(list);
-    private final Map<String,JButton> buttons = new LinkedHashMap<>();
+    private static final class AccountButton extends JButton {
+        final JLabel account = new JLabel("",SwingConstants.LEFT);
+        final JLabel digits = new JLabel("",SwingConstants.RIGHT);
+
+        AccountButton(String name) {
+            setLayout(new GridLayout(1,2));
+            account.putClientProperty("html.disable",Boolean.TRUE);
+            account.setText(name);
+            add(account);
+            add(digits);
+            getAccessibleContext().setAccessibleName("Copy code for "+name);
+            setToolTipText("Copy with prefix and suffix — "+name);
+        }
+    }
+
+    private final Map<String,AccountButton> buttons = new LinkedHashMap<>();
     private final Map<String,JButton> selectors = new LinkedHashMap<>();
     private final javax.swing.Timer timer = new javax.swing.Timer(1000,e -> refresh());
     final JCheckBox keychain = new JCheckBox("macOS Keychain");
@@ -43,9 +58,7 @@ final class VaultUI {
         selectors.clear();
         list.removeAll();
         for (String name : ui.providerSecrets.keySet()) {
-            JButton button = new JButton();
-            button.putClientProperty("html.disable",Boolean.TRUE);
-            button.setToolTipText("Copy with prefix and suffix");
+            AccountButton button = new AccountButton(name);
             button.addActionListener(e -> copy(name,code(name)));
             buttons.put(name,button);
             JButton select = new JButton("↑");
@@ -81,8 +94,11 @@ final class VaultUI {
             button.setFont(new Font(Font.DIALOG,Font.BOLD,ui.px(15)));
             button.setPreferredSize(new Dimension(ui.px(32),ui.px(27)));
         }
-        for (JButton button : buttons.values())
-            button.setFont(AuthenticatorGUI.codeFont(ui.px(14)));
+        for (AccountButton button : buttons.values()) {
+            Font font = AuthenticatorGUI.codeFont(ui.px(14));
+            button.account.setFont(font);
+            button.digits.setFont(font);
+        }
         refresh();
         list.setPreferredSize(null);
         list.setPreferredSize(new Dimension(1,list.getPreferredSize().height));
@@ -107,16 +123,9 @@ final class VaultUI {
             String value = code(name);
             button.setEnabled(!value.isEmpty());
             String digits=value.isEmpty() ? "—" : value.substring(0,3)+" "+value.substring(3);
-            String label=name;
-            FontMetrics metrics=button.getFontMetrics(button.getFont());
-            int room=ui.px(260)-ui.px(32)-36-metrics.stringWidth("   "+digits);
-            if (metrics.stringWidth(label)>room) {
-                int end=label.length();
-                while (end>0 && metrics.stringWidth(label.substring(0,end)+"…")>room)
-                    end=label.offsetByCodePoints(end,-1);
-                label=label.substring(0,end)+"…";
-            }
-            button.setText(label+"   "+digits);
+            button.account.setEnabled(button.isEnabled());
+            button.digits.setEnabled(button.isEnabled());
+            button.digits.setText(digits);
         });
     }
 

@@ -77,7 +77,7 @@ public final class PrefixTest {
                 if (restored.pass.getHeight()!=32 || restored.pass.getWidth()<120 || restored.pass.getFont().getSize2D()!=15.75f)
                     throw new AssertionError("Enter PIN");
                 restored.frame.dispose();
-                if (!host.getSize().equals(new Dimension(260,98))) throw new AssertionError(host.getSize());
+                if (!host.getSize().equals(new Dimension(270,102))) throw new AssertionError(host.getSize());
                 restored.vault.toggle();
                 JScrollPane scroll=(JScrollPane)host.getContentPane().getComponent(1);
                 JPanel rows=(JPanel)scroll.getViewport().getView();
@@ -97,6 +97,13 @@ public final class PrefixTest {
                     Dimension expanded=null;
                     for (int i=0;i<12;i++) {
                         restored.vault.toggle();
+                        JButton copy=(JButton)((JPanel)rows.getComponent(1)).getComponent(0);
+                        JLabel account=(JLabel)copy.getComponent(0), digits=(JLabel)copy.getComponent(1);
+                        if (account.getWidth()<=0 || account.getWidth()!=digits.getWidth()
+                                || account.getHorizontalAlignment()!=SwingConstants.LEFT
+                                || digits.getHorizontalAlignment()!=SwingConstants.RIGHT
+                                || digits.getPreferredSize().width>digits.getWidth())
+                            throw new AssertionError("Account/code layout at "+percent);
                         if (expanded==null) expanded=host.getSize();
                         if (!expanded.equals(host.getSize()) || host.getHeight()<=compact.height ||
                             !restored.getSize().equals(compact)) throw new AssertionError("Expand "+host.getSize());
@@ -107,7 +114,7 @@ public final class PrefixTest {
                         restored.codeField.getWidth()<restored.codeField.getPreferredSize().width)
                         throw new AssertionError("Clipping at "+percent+" "+restored.codeField.getPreferredSize());
                 }
-                BufferedImage preview=new BufferedImage(260,98,BufferedImage.TYPE_INT_RGB);
+                BufferedImage preview=new BufferedImage(270,102,BufferedImage.TYPE_INT_RGB);
                 Graphics2D graphics=preview.createGraphics();
                 restored.printAll(graphics); graphics.dispose();
                 try { javax.imageio.ImageIO.write(preview,"PNG",home.resolve("preview.png").toFile()); }

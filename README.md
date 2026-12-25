@@ -4,13 +4,13 @@ Desktop TOTP client derived from [Harvard JAuth](https://github.com/harvardinfor
 
 ## Use
 
-Open Edit with your local PIN. Each row has an account name, Base32 secret, optional prefix and optional suffix. Copy puts the prefix, six digits and suffix on the system clipboard. Clipboard history can retain this value. Show expands the window to show the current codes. Click the name and code to copy. Click ↑ to display that account in the main window without copying. A check mark identifies the selected account. Next in the compact view previews the following interval.
+Open Edit with your local PIN. Each row has an account name, Base32 secret, optional prefix and optional suffix. Copy puts the prefix, six digits and suffix on the system clipboard. Clipboard history can retain this value. Show expands the window to show the current codes. The account name and code each occupy half of the copy button. Click either half to copy. Click ↑ to display that account in the main window without copying. A check mark identifies the selected account. Next in the compact view previews the following interval.
 
 Export in Edit saves the rows in a password-encrypted transfer file. Choose a unique passphrase of at least 12 characters. Import skips existing names and stages the other rows in the editor. Review and save. The receiving computer keeps its own editor PIN. Keep a verified backup before migrating. The transfer uses PBKDF2-HMAC-SHA256 (600,000 iterations, 16-byte salt) and AES-256-GCM with a fresh 12-byte nonce.
 
 ## Window size
 
-The compact window uses 260 × 98 logical units at the default system scale. Drag the diagonal grip in its lower-right corner to resize, or right-click the display and select 75–200%. Select 100% to reset. The app stores the percentage in .jauthx-zoom in the data folder. Show and Hide change only the list below the display.
+The compact window uses 270 × 102 logical units at the default system scale. Drag the diagonal grip in its lower-right corner to resize, or right-click the display and select 75–200%. Select 100% to reset. The app stores the percentage in .jauthx-zoom in the data folder. Show and Hide change only the list below the display.
 
 ## Import a setup QR
 

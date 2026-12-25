@@ -23,8 +23,10 @@ import java.util.regex.Pattern;
 
 public final class AuthenticatorGUI extends JPanel implements FocusListener, ActionListener, MouseListener, MouseMotionListener {
     // Swing applies the display scale separately on each monitor.
+    // The default compact size is 270 × 102 logical pixels.
+    private static final double BASE_SCALE = 1.04;
     private int zoom = 100;
-    int px(int units) { return (int)Math.round(units * zoom / 100.0); }
+    int px(int units) { return (int)Math.round(units * BASE_SCALE * zoom / 100.0); }
     private final JLabel grip = new JLabel() {
         @Override protected void paintComponent(Graphics g) {
             g.setColor(new Color(0xaab1bd));
@@ -698,7 +700,7 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
             @Override public void mouseDragged(MouseEvent e) {
                 if (!active) return;
                 int dx = e.getXOnScreen()-startX, dy = e.getYOnScreen()-startY;
-                int delta = Math.abs(dx)>=Math.abs(dy) ? Math.round(dx/2.6f) : Math.round(dy/0.98f);
+                int delta = Math.abs(dx)>=Math.abs(dy) ? (int)Math.round(dx/(2.6*BASE_SCALE)) : (int)Math.round(dy/(0.98*BASE_SCALE));
                 setZoom(initial+delta,false);
             }
             @Override public void mouseReleased(MouseEvent e) {
