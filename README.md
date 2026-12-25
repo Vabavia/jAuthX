@@ -10,7 +10,7 @@ Export in Edit saves the rows in a password-encrypted transfer file. Choose a un
 
 ## Window size
 
-The compact window uses 350 × 120 logical units at the default system scale. Drag the diagonal grip in its lower-right corner to resize, or right-click the display and select 75–200%. Select 100% to reset. The app stores the percentage in .jauthx-zoom in the data folder. Show and Hide change only the list below the display.
+The compact window uses 175 × 60 logical units. At 150% this rounds to 263 × 90 pixels. Desktop scaling and manual zoom are independent. Drag the diagonal grip in its lower-right corner to resize, or right-click the display and select 75–200%. Select 100% to reset. The app stores the percentage in .jauthx-zoom in the data folder. Show and Hide change only the list below the display.
 
 ## Import a setup QR
 

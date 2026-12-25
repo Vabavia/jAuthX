@@ -99,14 +99,14 @@ final class VaultUI {
             JButton select = new JButton("↑");
             select.setToolTipText("Show in main window");
             select.getAccessibleContext().setAccessibleName("Show in main window");
-            select.setMargin(new Insets(1,4,1,4));
+            select.setMargin(new Insets(1,1,1,1));
             select.addActionListener(e -> {
                 ui.currentProvider = name;
                 ui.updateName(0);
             });
             selectors.put(name,select);
             JPanel row = new JPanel(new BorderLayout(3,0));
-            button.setMargin(new Insets(2,4,2,4));
+            button.setMargin(new Insets(1,2,1,2));
             row.add(button,BorderLayout.CENTER);
             row.add(select,BorderLayout.EAST);
             list.add(row);
@@ -126,11 +126,11 @@ final class VaultUI {
 
     void resizeList() {
         for (JButton button : selectors.values()) {
-            button.setFont(new Font(Font.DIALOG,Font.BOLD,ui.px(15)));
-            button.setPreferredSize(new Dimension(ui.px(32),ui.px(27)));
+            button.setFont(new Font(Font.DIALOG,Font.BOLD,ui.px(10)));
+            button.setPreferredSize(new Dimension(ui.px(22),ui.px(20)));
         }
         for (AccountButton button : buttons.values()) {
-            Font font = AuthenticatorGUI.codeFont(ui.px(14));
+            Font font = AuthenticatorGUI.codeFont(ui.px(9));
             button.account.setFont(font);
             button.digits.setCodeFont(font);
         }
@@ -138,7 +138,7 @@ final class VaultUI {
         list.setPreferredSize(null);
         list.setPreferredSize(new Dimension(1,list.getPreferredSize().height));
         scroll.setPreferredSize(new Dimension(ui.getPreferredSize().width,
-                Math.min(ui.px(330),list.getPreferredSize().height+6)));
+                Math.min(ui.px(220),list.getPreferredSize().height+6)));
         list.revalidate();
         list.repaint();
     }

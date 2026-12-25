@@ -44,6 +44,14 @@ public final class PrefixTest {
         if (count!=3) throw new AssertionError("Missing controls");
     }
 
+    static void checkPin(JFrame dialog,JPasswordField field,int width,int height) {
+        Component logo=((BorderLayout)dialog.getContentPane().getLayout()).getLayoutComponent(BorderLayout.EAST);
+        System.out.println("PIN "+dialog.getSize()+" field "+field.getSize()+" logo "+logo.getSize());
+        if (dialog.getWidth()!=width || dialog.getHeight()!=height || field.getHeight()<16
+                || !logo.isShowing() || logo.getHeight()<25 || dialog.getIconImage()==null)
+            throw new AssertionError("PIN layout");
+    }
+
     static AuthenticatorGUI open() {
         Font font;
         try (java.io.InputStream in = PrefixTest.class.getResourceAsStream("/JAuth/fonts/digital.ttf")) {
@@ -53,7 +61,7 @@ public final class PrefixTest {
         try { lcd=javax.imageio.ImageIO.read(PrefixTest.class.getResource("/JAuth/logo/lcd3.png")); }
         catch (Exception e) { throw new AssertionError(e); }
         AuthenticatorGUI ui = new AuthenticatorGUI(lcd,font);
-        if (ui.firstFrame.isShowing() && ui.newPass.getHeight()<36) throw new AssertionError("Create PIN");
+        if (ui.firstFrame.isShowing()) checkPin(ui.firstFrame,ui.newPass,205,80);
         ui.firstFrame.dispose();
         ui.showEditWindow();
         return ui;
@@ -106,11 +114,24 @@ public final class PrefixTest {
                 host.add(restored);
                 host.pack();
                 host.setVisible(true);
+                double dpiScale=host.getGraphicsConfiguration().getDefaultTransform().getScaleX();
+                System.out.println("Java screen scale "+dpiScale+"; compact device pixels "+
+                        Math.round(host.getWidth()*dpiScale)+" x "+Math.round(host.getHeight()*dpiScale));
                 restored.editPasswordCheck();
-                if (restored.pass.getHeight()!=32 || restored.pass.getWidth()<120 || restored.pass.getFont().getSize2D()!=15.75f)
-                    throw new AssertionError("Enter PIN");
+                checkPin(restored.frame,restored.pass,205,80);
                 restored.frame.dispose();
-                if (!host.getSize().equals(new Dimension(350,120))) throw new AssertionError(host.getSize());
+                restored.setZoom(150,false);
+                restored.editPasswordCheck();
+                checkPin(restored.frame,restored.pass,308,120);
+                Container pin=restored.frame.getContentPane();
+                BufferedImage shot=new BufferedImage(pin.getWidth(),pin.getHeight(),BufferedImage.TYPE_INT_RGB);
+                Graphics2D pg=shot.createGraphics();
+                pin.printAll(pg); pg.dispose();
+                try { javax.imageio.ImageIO.write(shot,"PNG",home.resolve("pin150.png").toFile()); }
+                catch (java.io.IOException e) { throw new AssertionError(e); }
+                restored.frame.dispose();
+                restored.setZoom(100,false);
+                if (!host.getSize().equals(new Dimension(175,60))) throw new AssertionError(host.getSize());
                 restored.vault.toggle();
                 checkHover(restored,"Hide");
                 JScrollPane scroll=(JScrollPane)host.getContentPane().getComponent(1);
@@ -126,9 +147,17 @@ public final class PrefixTest {
                 restored.nameButton.setText("Example");
                 restored.codeField.setText("123 456");
                 restored.progressLabel.setText("-".repeat(9));
-                for (int percent : new int[]{75,90,100,125,150,175,200,100}) {
+                for (int percent : new int[]{75,90,100,125,150,175,200}) {
                     restored.setZoom(percent,false);
                     Dimension compact=host.getSize();
+                    if (percent==150 && !compact.equals(new Dimension(263,90))) throw new AssertionError(compact);
+                    if (percent==150) {
+                        BufferedImage actual=new BufferedImage(compact.width,compact.height,BufferedImage.TYPE_INT_RGB);
+                        Graphics2D ctx=actual.createGraphics();
+                        restored.printAll(ctx); ctx.dispose();
+                        try { javax.imageio.ImageIO.write(actual,"PNG",home.resolve("zoom150.png").toFile()); }
+                        catch (java.io.IOException e) { throw new AssertionError(e); }
+                    }
                     Dimension expanded=null;
                     for (int i=0;i<12;i++) {
                         restored.vault.toggle();

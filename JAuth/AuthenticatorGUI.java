@@ -23,8 +23,9 @@ import java.util.regex.Pattern;
 
 public final class AuthenticatorGUI extends JPanel implements FocusListener, ActionListener, MouseListener, MouseMotionListener {
     // Swing applies the display scale separately on each monitor.
-    // The default compact size is 350 × 120 logical pixels.
-    private static final int BASE_WIDTH = 350, BASE_HEIGHT = 120;
+    // The default compact size is 175 × 60 logical pixels.
+    private static final int BASE_WIDTH = 175, BASE_HEIGHT = 60;
+    private static final int ART_WIDTH = 350, ART_HEIGHT = 120;
     private static final Color BEZEL_TEXT = new Color(150,150,150);
     private static final Color BEZEL_HOVER = new Color(180,180,180);
     private int zoom = 100;
@@ -85,8 +86,8 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
             } finally { g.dispose(); }
         }
     }
-    private double refX(int x) { return x * getWidth()/(double)BASE_WIDTH; }
-    private double refY(int y) { return y * getHeight()/(double)BASE_HEIGHT; }
+    private double refX(int x) { return x * getWidth()/(double)ART_WIDTH; }
+    private double refY(int y) { return y * getHeight()/(double)ART_HEIGHT; }
 
     public JLabel codeField = new LcdLabel("--- ---","888 888",36,38,199,42);
     public JLabel copyLabel = new LcdLabel("Copy","Copy",263,33,46,17);
@@ -166,6 +167,7 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
     ;
 
     public AuthenticatorGUI(Image image, Font font) {
+        zoom = readZoom();
         this.saveDecrypt();
         try {
             if (this.providerSecrets.size() == 0) {
@@ -231,28 +233,25 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
         String title = create ? "Create PIN" : "Enter PIN";
         dialog.setTitle("jAuthX");
         dialog.setResizable(false);
-        float scale = create ? 1f : 0.75f;
-        JPanel content = new JPanel(new BorderLayout(0,Math.round(12*scale)));
-        int side = Math.round(22*scale);
-        content.setBorder(BorderFactory.createEmptyBorder(Math.round(18*scale),side,Math.round(20*scale),side));
+        float scale = zoom/100f;
+        Image logo = new ImageIcon(getClass().getResource("logo/logo128.png")).getImage();
+        dialog.setIconImage(logo);
+        JPanel content = new JPanel(new BorderLayout(px(6),0));
+        JPanel controls = new JPanel(new BorderLayout(0,px(2)));
+        content.setBorder(BorderFactory.createEmptyBorder(px(1),px(8),px(2),px(6)));
         JLabel heading = new JLabel(title);
-        heading.setFont(heading.getFont().deriveFont(Font.BOLD,19f*scale));
+        heading.setFont(heading.getFont().deriveFont(Font.BOLD,12f*scale));
         heading.setLabelFor(field);
-        content.add(heading,BorderLayout.NORTH);
+        controls.add(heading,BorderLayout.NORTH);
         field.setText("");
-        field.setColumns(12);
-        field.setFont(field.getFont().deriveFont(21f*scale));
-        field.setMargin(create ? new Insets(6,8,6,8) : new Insets(4,6,4,6));
-        field.setPreferredSize(new Dimension(Math.round(192*scale),Math.round(42*scale)));
-        JPanel row = new JPanel(new BorderLayout(Math.round(10*scale),0));
+        field.setColumns(6);
+        field.setFont(field.getFont().deriveFont(13f*scale));
+        field.setMargin(new Insets(0,px(3),0,px(3)));
+        JPanel row = new JPanel(new BorderLayout(px(4),0));
         row.add(field,BorderLayout.CENTER);
         JButton submit = new JButton(create ? "Create" : "Enter");
-        submit.setFont(submit.getFont().deriveFont(Font.BOLD,15f*scale));
-        if (!create) {
-            Insets margin = submit.getMargin();
-            submit.setMargin(new Insets(Math.round(margin.top*scale),Math.round(margin.left*scale),
-                    Math.round(margin.bottom*scale),Math.round(margin.right*scale)));
-        }
+        submit.setFont(submit.getFont().deriveFont(Font.BOLD,11f*scale));
+        submit.setMargin(new Insets(0,px(4),0,px(4)));
         submit.addActionListener(e -> {
             String value = new String(field.getPassword());
             if (create ? value.isBlank() : !value.equals(password)) {
@@ -268,11 +267,29 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
             showEditWindow();
         });
         row.add(submit,BorderLayout.EAST);
-        content.add(row,BorderLayout.CENTER);
+        controls.add(row,BorderLayout.CENTER);
+        content.add(controls,BorderLayout.CENTER);
+        JComponent mark = new JComponent() {
+            @Override protected void paintComponent(Graphics graphics) {
+                Graphics2D g=(Graphics2D)graphics.create();
+                try {
+                    g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+                    int side=Math.min(getWidth(),getHeight());
+                    g.drawImage(logo,(getWidth()-side)/2,(getHeight()-side)/2,side,side,this);
+                } finally { g.dispose(); }
+            }
+        };
+        mark.setName("pinLogo");
+        mark.setPreferredSize(new Dimension(px(48),px(48)));
+        content.add(mark,BorderLayout.EAST);
         dialog.setContentPane(content);
         dialog.getRootPane().setDefaultButton(submit);
         dialog.setAlwaysOnTop(true);
         dialog.pack();
+        Insets frameInsets=dialog.getInsets();
+        int minimumHeight=frameInsets.top+frameInsets.bottom+heading.getPreferredSize().height+
+                Math.max(16,field.getFontMetrics(field.getFont()).getHeight()+2)+px(2)+px(1)+px(2);
+        dialog.setSize(px(205),Math.max(px(80),minimumHeight));
         dialog.setLocationRelativeTo(isShowing() ? this : null);
         dialog.setVisible(true);
         field.requestFocusInWindow();
@@ -745,13 +762,7 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
         }
         setComponentPopupMenu(sizes);
         for (Component child : getComponents()) ((JComponent)child).setInheritsPopupMenu(true);
-        int saved = 100;
-        try {
-            java.nio.file.Path path = sizeFile();
-            if (java.nio.file.Files.isRegularFile(path) && java.nio.file.Files.size(path)<10)
-                saved = Integer.parseInt(java.nio.file.Files.readString(path).trim());
-        } catch (IOException | NumberFormatException ignored) {}
-        setZoom(saved,false);
+        setZoom(zoom,false);
         Counter cd = new Counter();
         refreshDisplay();
         cd.addActionListener(this);
@@ -759,6 +770,16 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
     }
 
     void setExpanded(boolean expanded) { all.setText(expanded ? "Hide ▴" : "Show ▾"); }
+
+    private int readZoom() {
+        int saved = 100;
+        try {
+            java.nio.file.Path path = sizeFile();
+            if (java.nio.file.Files.isRegularFile(path) && java.nio.file.Files.size(path)<10)
+                saved = Integer.parseInt(java.nio.file.Files.readString(path).trim());
+        } catch (IOException | NumberFormatException ignored) {}
+        return Math.max(75,Math.min(200,saved));
+    }
 
     private java.nio.file.Path sizeFile() {
         return getStorageDirectory().toPath().resolve(".jauthx-zoom");
@@ -773,13 +794,13 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
     void setZoom(int percent, boolean persist) {
         zoom = Math.max(75,Math.min(200,percent));
         setPreferredSize(new Dimension(px(BASE_WIDTH),px(BASE_HEIGHT)));
-        Font label = new Font("Monospace", Font.BOLD, 16).deriveFont(16f*zoom/100f);
+        Font label = new Font("Monospace", Font.BOLD, 16).deriveFont(8f*zoom/100f);
         for (JLabel item : new JLabel[]{nameButton,editButton,all,closeLabel,nextButton})
             item.setFont(label);
-        codeField.setFont(font.deriveFont(64f*zoom/100f));
-        copyLabel.setFont(font.deriveFont(26f*zoom/100f));
+        codeField.setFont(font.deriveFont(32f*zoom/100f));
+        copyLabel.setFont(font.deriveFont(13f*zoom/100f));
         nextLabel.setFont(copyLabel.getFont());
-        progressLabel.setFont(font.deriveFont(40f*zoom/100f));
+        progressLabel.setFont(font.deriveFont(20f*zoom/100f));
         vault.resizeList();
         Window window = SwingUtilities.getWindowAncestor(this);
         if (window!=null) {
@@ -825,7 +846,7 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
             lcd.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_BICUBIC);
             lcd.drawImage(image,0,0,getWidth(),getHeight(),this);
             if (!"--- ---".equals(codeField.getText())) {
-                lcd.scale(getWidth()/(double)BASE_WIDTH,getHeight()/(double)BASE_HEIGHT);
+                lcd.scale(getWidth()/(double)ART_WIDTH,getHeight()/(double)ART_HEIGHT);
                 lcd.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
                 lcd.setColor(codeField.getForeground());
                 final double centerY=38+42-10/2.0;
