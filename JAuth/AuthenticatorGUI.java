@@ -817,9 +817,31 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
         try {
             lcd.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_BICUBIC);
             lcd.drawImage(image,0,0,getWidth(),getHeight(),this);
+            if (!"--- ---".equals(codeField.getText())) {
+                lcd.scale(getWidth()/(double)BASE_WIDTH,getHeight()/(double)BASE_HEIGHT);
+                lcd.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
+                lcd.setColor(codeField.getForeground());
+                final double centerY=38+42-10/2.0;
+                if (!providerPins.getOrDefault(currentProvider,"").isEmpty()) drawAsterisk(lcd,26,centerY,10);
+                if (!suffixes.getOrDefault(currentProvider,"").isEmpty()) drawAsterisk(lcd,245,centerY,10);
+            }
         } finally {
             lcd.dispose();
         }
+    }
+
+    static void drawAsterisk(Graphics2D graphics,double x,double y,double size) {
+        Graphics2D g=(Graphics2D)graphics.create();
+        try {
+            g.translate(x,y);
+            g.scale(size/10,size/10);
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL,RenderingHints.VALUE_STROKE_PURE);
+            g.setStroke(new BasicStroke(1.8f,BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));
+            g.drawLine(0,-4,0,4);
+            g.drawLine(-4,-2,4,2);
+            g.drawLine(-4,2,4,-2);
+        } finally { g.dispose(); }
     }
     public void mouseEntered(MouseEvent evt) {
         if (evt.getSource() == copyLabel) {
@@ -979,6 +1001,7 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
         codeField.setForeground(shownextcode ? darkred : Color.BLACK);
         nextLabel.setForeground(codeField.getForeground());
         codeField.setText(digits.substring(0,3)+" "+digits.substring(3));
+        repaint();
         currcode = value;
         progressLabel.setText("-".repeat(15-(int)(System.currentTimeMillis()%30000/2000)));
     }

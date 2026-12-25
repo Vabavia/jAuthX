@@ -151,12 +151,48 @@ public final class PrefixTest {
                         || !digitsBounds.equals(new Rectangle(36,38,199,42))
                         || !restored.nameButton.getForeground().equals(new Color(150,150,150)))
                     throw new AssertionError("LCD reference: "+full+" "+last+" "+digitsBounds);
-                BufferedImage preview=new BufferedImage(350,120,BufferedImage.TYPE_INT_RGB);
-                Graphics2D graphics=preview.createGraphics();
-                restored.printAll(graphics); graphics.dispose();
+                BufferedImage preview=null, plain=null;
+                String prefix=restored.providerPins.get("Example"), suffix=restored.suffixes.get("Example");
+                for (int mask=0;mask<4;mask++) {
+                    restored.providerPins.put("Example",(mask&1)!=0 ? prefix : "");
+                    restored.suffixes.put("Example",(mask&2)!=0 ? suffix : "");
+                    preview=new BufferedImage(350,120,BufferedImage.TYPE_INT_RGB);
+                    Graphics2D graphics=preview.createGraphics();
+                    restored.printAll(graphics); graphics.dispose();
+                    if (mask==0) plain=preview;
+                    int found=0;
+                    for (int y=0;y<120;y++) for (int x=0;x<350;x++) {
+                        if (preview.getRGB(x,y)==plain.getRGB(x,y)) continue;
+                        if (y>=69 && y<=81 && Math.abs(x-26)<=6) found|=1;
+                        else if (y>=69 && y<=81 && Math.abs(x-245)<=6) found|=2;
+                        else throw new AssertionError("Unexpected pixel change outside markers");
+                    }
+                    if (found!=mask) throw new AssertionError("Incorrect markers");
+                    if (mask==3) for(int y=69;y<=81;y++) {
+                        boolean left=false,right=false;
+                        for(int dx=-6;dx<=6;dx++) {
+                            left |= preview.getRGB(26+dx,y)!=plain.getRGB(26+dx,y);
+                            right |= preview.getRGB(245+dx,y)!=plain.getRGB(245+dx,y);
+                        }
+                        if (left!=right) throw new AssertionError("LCD marker alignment");
+                    }
+                }
                 try { javax.imageio.ImageIO.write(preview,"PNG",home.resolve("preview.png").toFile()); }
                 catch (java.io.IOException e) { throw new AssertionError(e); }
                 restored.vault.toggle();
+                VaultUI.CodeLabel testLabel=new VaultUI.CodeLabel();
+                testLabel.setCodeFont(AuthenticatorGUI.codeFont(14));
+                testLabel.setSize(132,28);
+                int slot=testLabel.getFontMetrics(testLabel.getFont()).charWidth('*');
+                if (testLabel.getInsets().right!=slot) throw new AssertionError("Suffix slot");
+                Rectangle[] marks=new Rectangle[4];
+                for (int mask=0;mask<4;mask++) {
+                    testLabel.showCode("888 888",(mask&1)!=0,(mask&2)!=0);
+                    marks[mask]=ink(testLabel,"888 888");
+                }
+                if (marks[1].x>=marks[0].x || marks[2].x!=marks[0].x ||
+                        marks[1].getMaxX()!=marks[0].getMaxX() || marks[2].getMaxX()<=marks[0].getMaxX())
+                    throw new AssertionError("List marker alignment");
                 BufferedImage expandedPreview=new BufferedImage(host.getWidth(),host.getHeight(),BufferedImage.TYPE_INT_RGB);
                 Graphics2D canvas=expandedPreview.createGraphics();
                 host.getContentPane().printAll(canvas);

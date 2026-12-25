@@ -12,9 +12,44 @@ final class VaultUI {
     private final AuthenticatorGUI ui;
     private final JPanel list = new JPanel(new GridLayout(0,1,0,3));
     private final JScrollPane scroll = new JScrollPane(list);
+    static final class CodeLabel extends JLabel {
+        private boolean prefix, suffix;
+
+        CodeLabel() { super("", SwingConstants.RIGHT); }
+
+        void setCodeFont(Font font) {
+            setFont(font);
+            int slot=getFontMetrics(font).charWidth('*');
+            setBorder(BorderFactory.createEmptyBorder(0,slot,0,slot));
+        }
+
+        void showCode(String text,boolean before,boolean after) {
+            if (prefix!=before || suffix!=after) repaint();
+            prefix=before;
+            suffix=after;
+            setText(text);
+        }
+
+        @Override protected void paintComponent(Graphics graphics) {
+            super.paintComponent(graphics);
+            if (!prefix && !suffix) return;
+            Graphics2D g=(Graphics2D)graphics.create();
+            try {
+                FontMetrics metrics=getFontMetrics(getFont());
+                int slot=getInsets().right;
+                double right=getWidth()-slot;
+                double center=getBaseline(getWidth(),getHeight())+
+                        getFont().createGlyphVector(metrics.getFontRenderContext(),"0").getVisualBounds().getMaxY()-slot*0.82/2;
+                g.setColor(getForeground());
+                if (prefix) AuthenticatorGUI.drawAsterisk(g,right-metrics.stringWidth(getText())-slot/2.0,center,slot*0.82);
+                if (suffix) AuthenticatorGUI.drawAsterisk(g,right+slot/2.0,center,slot*0.82);
+            } finally { g.dispose(); }
+        }
+    }
+
     private static final class AccountButton extends JButton {
         final JLabel account = new JLabel("",SwingConstants.LEFT);
-        final JLabel digits = new JLabel("",SwingConstants.RIGHT);
+        final CodeLabel digits = new CodeLabel();
 
         AccountButton(String name) {
             setLayout(new GridLayout(1,2));
@@ -97,7 +132,7 @@ final class VaultUI {
         for (AccountButton button : buttons.values()) {
             Font font = AuthenticatorGUI.codeFont(ui.px(14));
             button.account.setFont(font);
-            button.digits.setFont(font);
+            button.digits.setCodeFont(font);
         }
         refresh();
         list.setPreferredSize(null);
@@ -125,7 +160,9 @@ final class VaultUI {
             String digits=value.isEmpty() ? "—" : value.substring(0,3)+" "+value.substring(3);
             button.account.setEnabled(button.isEnabled());
             button.digits.setEnabled(button.isEnabled());
-            button.digits.setText(digits);
+            button.digits.showCode(digits,
+                    !value.isEmpty() && !ui.providerPins.getOrDefault(name,"").isEmpty(),
+                    !value.isEmpty() && !ui.suffixes.getOrDefault(name,"").isEmpty());
         });
     }
 
