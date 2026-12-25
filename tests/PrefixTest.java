@@ -176,6 +176,12 @@ public final class PrefixTest {
                         restored.vault.toggle();
                         JButton copy=(JButton)((JPanel)rows.getComponent(1)).getComponent(0);
                         JLabel account=(JLabel)copy.getComponent(0), digits=(JLabel)copy.getComponent(1);
+                        int rowHeight=Math.round(restored.px(20)*1.2f);
+                        if (copy.getParent().getPreferredSize().height!=rowHeight || copy.getHeight()<rowHeight
+                                || Math.abs(account.getFont().getSize2D()-restored.px(9)*1.2f)>0.01f
+                                || !digits.getFont().equals(account.getFont())
+                                || digits.getPreferredSize().height>digits.getHeight())
+                            throw new AssertionError("List size at "+percent+": "+copy.getSize()+" "+digits.getSize());
                         if (account.getWidth()<=0 || account.getWidth()!=digits.getWidth()
                                 || account.getHorizontalAlignment()!=SwingConstants.LEFT
                                 || digits.getHorizontalAlignment()!=SwingConstants.RIGHT

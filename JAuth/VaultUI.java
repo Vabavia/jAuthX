@@ -9,6 +9,7 @@ import javax.crypto.spec.SecretKeySpec;
 import javax.swing.*;
 
 final class VaultUI {
+    private static final float LIST_SCALE = 1.2f;
     private final AuthenticatorGUI ui;
     private final JPanel list = new JPanel(new GridLayout(0,1,0,3));
     private final JScrollPane scroll = new JScrollPane(list);
@@ -125,14 +126,16 @@ final class VaultUI {
     }
 
     void resizeList() {
+        Font selectorFont = new Font(Font.DIALOG,Font.BOLD,10).deriveFont(ui.px(10)*LIST_SCALE);
+        Font rowFont = AuthenticatorGUI.codeFont(9).deriveFont(ui.px(9)*LIST_SCALE);
+        int rowHeight = Math.round(ui.px(20)*LIST_SCALE);
         for (JButton button : selectors.values()) {
-            button.setFont(new Font(Font.DIALOG,Font.BOLD,ui.px(10)));
-            button.setPreferredSize(new Dimension(ui.px(22),ui.px(20)));
+            button.setFont(selectorFont);
+            button.setPreferredSize(new Dimension(ui.px(22),rowHeight));
         }
         for (AccountButton button : buttons.values()) {
-            Font font = AuthenticatorGUI.codeFont(ui.px(9));
-            button.account.setFont(font);
-            button.digits.setCodeFont(font);
+            button.account.setFont(rowFont);
+            button.digits.setCodeFont(rowFont);
         }
         refresh();
         list.setPreferredSize(null);
