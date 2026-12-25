@@ -15,7 +15,12 @@ public final class PrefixTest {
     }
 
     static AuthenticatorGUI open() {
-        AuthenticatorGUI ui = new AuthenticatorGUI(new BufferedImage(1,1,2), new Font("Dialog",0,12));
+        Font font;
+        try (java.io.InputStream in = PrefixTest.class.getResourceAsStream("/JAuth/fonts/digital.ttf")) {
+            font=Font.createFont(Font.TRUETYPE_FONT,in);
+        } catch (Exception e) { throw new AssertionError(e); }
+        AuthenticatorGUI ui = new AuthenticatorGUI(new BufferedImage(1,1,2),font);
+        if (ui.firstFrame.isShowing() && ui.newPass.getHeight()<36) throw new AssertionError("Create PIN");
         ui.firstFrame.dispose();
         ui.showEditWindow();
         return ui;
@@ -48,15 +53,46 @@ public final class PrefixTest {
                 if (!"002123456+*end".equals(restored.vault.formatted("Example","123456")))
                     throw new AssertionError("Copy order");
                 if (restored.vault.code("Example").length()!=6) throw new AssertionError("Missing TOTP");
+                restored.editWindow.dispose();
                 JFrame host = new JFrame();
+                host.setUndecorated(true);
+                host.setResizable(false);
                 host.add(restored);
-                host.setSize(350,120);
-                host.validate();
-                restored.vault.toggle();
-                if (host.getContentPane().getComponentCount()!=2) throw new AssertionError("Expand");
-                restored.vault.toggle();
-                if (host.getContentPane().getComponentCount()!=1) throw new AssertionError("Collapse");
+                host.pack();
+                host.setVisible(true);
+                restored.editPasswordCheck();
+                if (restored.pass.getHeight()<36 || restored.pass.getWidth()<170)
+                    throw new AssertionError("Enter PIN");
+                restored.frame.dispose();
+                if (!host.getSize().equals(new Dimension(320,132))) throw new AssertionError(host.getSize());
+                restored.nameButton.setText("  Example Company");
+                restored.codeField.setText("123 456");
+                restored.progressLabel.setText("------------");
+                for (int percent : new int[]{75,90,100,125,150,175,200,100}) {
+                    restored.setZoom(percent,false);
+                    Dimension compact=host.getSize();
+                    Dimension expanded=null;
+                    for (int i=0;i<12;i++) {
+                        restored.vault.toggle();
+                        if (expanded==null) expanded=host.getSize();
+                        if (!expanded.equals(host.getSize()) || host.getHeight()<=compact.height ||
+                            !restored.getSize().equals(compact)) throw new AssertionError("Expand "+host.getSize());
+                        restored.vault.toggle();
+                        if (!compact.equals(host.getSize())) throw new AssertionError("Collapse "+host.getSize());
+                    }
+                    if (restored.nameButton.getHeight()<restored.nameButton.getPreferredSize().height ||
+                        restored.codeField.getWidth()<restored.codeField.getPreferredSize().width)
+                        throw new AssertionError("Clipping at "+percent+" "+restored.codeField.getPreferredSize());
+                }
+                BufferedImage preview=new BufferedImage(320,132,BufferedImage.TYPE_INT_RGB);
+                Graphics2D graphics=preview.createGraphics();
+                restored.printAll(graphics); graphics.dispose();
+                try { javax.imageio.ImageIO.write(preview,"PNG",home.resolve("preview.png").toFile()); }
+                catch (java.io.IOException e) { throw new AssertionError(e); }
+                restored.setZoom(125,true);
                 host.dispose();
+                restored.showEditWindow();
+                restored.setZoom(100,false);
                 restored.setSize(350,120);
                 restored.doLayout();
                 for (int scale : new int[]{1,2}) {

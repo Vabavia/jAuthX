@@ -21,23 +21,21 @@ final class VaultUI {
         keychain.setVisible(Keychain.available);
     }
 
-    void toggle() {
+    boolean toggle() {
         JFrame frame = (JFrame) SwingUtilities.getWindowAncestor(ui);
-        if (scroll.getParent() != null) {
+        boolean expand = scroll.getParent() == null;
+        if (expand) {
+            rebuild();
+            frame.add(scroll,BorderLayout.SOUTH);
+            timer.start();
+        } else {
             timer.stop();
             frame.remove(scroll);
-            frame.setSize(frame.getWidth(),ui.getHeight());
-        } else {
-            rebuild();
-            int height = Math.min(330,Math.max(85,buttons.size()*40+10));
-            frame.add(scroll,BorderLayout.SOUTH);
-            frame.setSize(frame.getWidth(),frame.getHeight()+height);
-            timer.start();
         }
-        frame.validate();
+        frame.pack();
         frame.repaint();
+        return expand;
     }
-
     void rebuild() {
         buttons.clear();
         list.removeAll();
@@ -50,6 +48,15 @@ final class VaultUI {
             list.add(button);
         }
         refresh();
+        resizeList();
+        if (scroll.getParent()!=null) SwingUtilities.getWindowAncestor(ui).pack();
+    }
+
+    void resizeList() {
+        for (JButton button : buttons.values())
+            button.setFont(button.getFont().deriveFont((float)ui.px(14)));
+        scroll.setPreferredSize(new Dimension(ui.getPreferredSize().width,
+                Math.min(ui.px(330),list.getPreferredSize().height+6)));
         list.revalidate();
         list.repaint();
     }

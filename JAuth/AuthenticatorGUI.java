@@ -1,8 +1,5 @@
 package JAuth;
 
-import com.jgoodies.forms.layout.CellConstraints;
-import com.jgoodies.forms.layout.FormLayout;
-
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
 import javax.crypto.Mac;
@@ -24,11 +21,18 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-
 public final class AuthenticatorGUI extends JPanel implements FocusListener, ActionListener, MouseListener, MouseMotionListener {
     // Swing applies the display scale separately on each monitor.
-    private static final int ResizeMultiplier = Math.max(1, Math.min(5,
-            Integer.getInteger("jauth.zoom", System.getProperty("os.name").startsWith("Mac") ? 2 : 3)));
+    private int zoom = 100;
+    int px(int units) { return (int)Math.round(units * zoom / 100.0); }
+    private final JLabel grip = new JLabel() {
+        @Override protected void paintComponent(Graphics g) {
+            g.setColor(new Color(0xaab1bd));
+            for (int i=4; i<=12; i+=4)
+                g.drawLine(getWidth()-i-2,getHeight()-3,getWidth()-3,getHeight()-i-2);
+        }
+    };
+    private final JLabel all = new JLabel("Show ▾");
 
     private static File getStorageDirectory() {
         String override = System.getenv("JAUTH_HOME");
@@ -54,7 +58,6 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
     public JLabel closeLabel = new JLabel("x");
     public JLabel nameButton = new JLabel("");
     public JLabel editButton = new JLabel("Edit");
-    public JButton enterButton = new JButton("Enter");
     public JPasswordField pass = new JPasswordField(4);
     public JFrame frame = new JFrame();
     public JButton addButton = new JButton("+");
@@ -62,7 +65,6 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
     public JButton saveButton = new JButton("Save");
     public JPanel table = new JPanel();
     public JPasswordField newPass = new JPasswordField(4);
-    public JButton enterButton2 = new JButton("Enter");
     public JFrame firstFrame = new JFrame();
     public ArrayList<JTextField> boxes = new ArrayList<JTextField>(0);
     public ArrayList<JButton> buttons = new ArrayList<JButton>(0);
@@ -126,7 +128,6 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
     private PasswordProtection keyPassword = new PasswordProtection("pw-secret".toCharArray());
     ;
 
-
     public AuthenticatorGUI(Image image, Font font) {
         this.saveDecrypt();
         try {
@@ -146,7 +147,6 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
         } catch (Exception e) {
             e.printStackTrace();
         }
-
 
         if (!this.providerSecrets.get(this.currentProvider).equals("DUMMY-SECRET")) {
             this.setSecret(this.providerSecrets.get(this.currentProvider));
@@ -186,48 +186,53 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
     }
 
     public void setPassword() {
-        FormLayout layout = new FormLayout("10px,fill:pref:grow,5px,48px,10px", "fill:pref:grow,fill:pref:grow,10px");
-        this.firstFrame.setLayout(layout);
-
-        JLabel title = new JLabel("Create PIN for secrets");
-        CellConstraints cc = new CellConstraints();
-        this.firstFrame.add(title, cc.xy(2, 1));
-        this.firstFrame.add(this.newPass, cc.xy(2, 2));
-        // this.firstFrame.add(enterButton2, cc.xy(1,3));
-        this.enterButton2.addMouseListener(this);
-
-        ImageIcon icon;
-        JLabel logo = new JLabel();
-        try {
-            icon = new ImageIcon(getClass().getResource("logo/logo48.png"));
-            logo.setIcon(icon);
-            this.firstFrame.add(logo, cc.xywh(4, 1, 1, 3));
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-
-        Dimension dim = Toolkit.getDefaultToolkit().getScreenSize();
-        int w = this.firstFrame.getSize().width;
-        int h = this.firstFrame.getSize().height;
-        int x = ((dim.width - w) / 2 - 70);
-        int y = ((dim.height - h) / 2 - 20);
-        this.firstFrame.setLocation(x, y);
-
-        this.firstFrame.setSize(205, 80);
-        this.firstFrame.setMaximumSize(new Dimension(205, 80));
-        this.firstFrame.setMinimumSize(new Dimension(205, 80));
-        this.firstFrame.setAlwaysOnTop(true);
-        this.firstFrame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-
-        this.firstFrame.addKeyListener(new MyKeyListener(this));
-        enterButton2.addKeyListener(new MyKeyListener(this));
-        title.addKeyListener(new MyKeyListener(this));
-        newPass.addKeyListener(new MyKeyListener(this));
-
-        this.firstFrame.setVisible(true);
-        this.firstFrame.requestFocus();
+        firstFrame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        showPin(firstFrame,newPass,true);
     }
 
+    private void showPin(JFrame dialog, JPasswordField field, boolean create) {
+        String title = create ? "Create PIN" : "Enter PIN";
+        dialog.setTitle("jAuthX");
+        dialog.setResizable(false);
+        JPanel content = new JPanel(new BorderLayout(0,12));
+        content.setBorder(BorderFactory.createEmptyBorder(18,22,20,22));
+        JLabel heading = new JLabel(title);
+        heading.setFont(heading.getFont().deriveFont(Font.BOLD,19f));
+        heading.setLabelFor(field);
+        content.add(heading,BorderLayout.NORTH);
+        field.setText("");
+        field.setColumns(12);
+        field.setFont(field.getFont().deriveFont(21f));
+        field.setMargin(new Insets(6,8,6,8));
+        field.setPreferredSize(new Dimension(192,42));
+        JPanel row = new JPanel(new BorderLayout(10,0));
+        row.add(field,BorderLayout.CENTER);
+        JButton submit = new JButton(create ? "Create" : "Enter");
+        submit.setFont(submit.getFont().deriveFont(Font.BOLD,15f));
+        submit.addActionListener(e -> {
+            String value = new String(field.getPassword());
+            if (create ? value.isBlank() : !value.equals(password)) {
+                heading.setText(create ? "Choose a PIN" : "Incorrect PIN");
+                field.selectAll();
+                field.requestFocusInWindow();
+                return;
+            }
+            if (create) password = value;
+            field.setText("");
+            dialog.dispose();
+            extraTableRows = 0;
+            showEditWindow();
+        });
+        row.add(submit,BorderLayout.EAST);
+        content.add(row,BorderLayout.CENTER);
+        dialog.setContentPane(content);
+        dialog.getRootPane().setDefaultButton(submit);
+        dialog.setAlwaysOnTop(true);
+        dialog.pack();
+        dialog.setLocationRelativeTo(isShowing() ? this : null);
+        dialog.setVisible(true);
+        field.requestFocusInWindow();
+    }
     /**
      * Return the default layout for edit window panels
      *
@@ -316,7 +321,6 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
 
         this.table.setLayout(layout);
 
-
         //Set the column header labels
         JLabel providerLabel = new JLabel("Providers");
         JLabel secretLabel = new JLabel("Secrets");
@@ -366,12 +370,10 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
         int rows = this.providerSecrets.size() + this.extraTableRows;
         this.resizeEditWindow(rows);
 
-
         //Prevent the removal of all boxes
         if (this.extraTableRows + this.providerSecrets.size() < 2) {
             this.minusButton.setEnabled(false);
         }
-
 
         Dimension dim = Toolkit.getDefaultToolkit().getScreenSize();
         int w = frame.getSize().width;
@@ -585,104 +587,10 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
     }
 
     public void editPasswordCheck() {
-        if (!this.editWindow.isVisible() && !this.frame.isVisible()) {
-            this.frame.getContentPane().removeAll();
-            this.pass.setText("");
-            JLabel title = new JLabel("Enter PIN");
-            title.setHorizontalTextPosition(SwingConstants.CENTER);
-
-//			enterButton.addMouseListener(this);
-            this.frame.setLayout(new FormLayout("10px,fill:pref:grow,5px,48px,10px", "fill:pref:grow,fill:pref:grow,10px"));
-            CellConstraints cc = new CellConstraints();
-            this.frame.add(title, cc.xy(2, 1));
-            this.frame.add(this.pass, cc.xy(2, 2));
-
-            ImageIcon icon;
-            JLabel logo = new JLabel();
-            try {
-                icon = new ImageIcon(getClass().getResource("logo/logo48.png"));
-                logo.setIcon(icon);
-                this.frame.add(logo, cc.xywh(4, 1, 1, 3));
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-
-            Dimension dim = Toolkit.getDefaultToolkit().getScreenSize();
-            int w = this.frame.getSize().width;
-            int h = this.frame.getSize().height;
-            int x = ((dim.width - w) / 2 - 70);
-            int y = ((dim.height - h) / 2 - 20);
-            this.frame.setLocation(x, y);
-
-            this.frame.setSize(205, 80);
-            this.frame.setMaximumSize(new Dimension(205, 80));
-            this.frame.setMinimumSize(new Dimension(205, 80));
-            this.frame.setAlwaysOnTop(true);
-
-            if (this.frame.getKeyListeners().length > 0) {
-                this.frame.removeKeyListener(this.frame.getKeyListeners()[0]);
-                this.pass.removeKeyListener(this.pass.getKeyListeners()[0]);
-                if (this.pass.getKeyListeners().length > 0) {
-                    this.pass.removeKeyListener(this.pass.getKeyListeners()[0]);
-                }
-            }
-
-            this.frame.addKeyListener(new MyKeyListener(this));
-            this.pass.addKeyListener(new MyKeyListener(this));
-
-            this.frame.setLocation(x, y);
-            this.frame.setVisible(true);
-            this.pass.requestFocus();
-        }
+        if (!editWindow.isVisible() && !frame.isVisible()) showPin(frame,pass,false);
     }
 
-    // opens a window to enter password
-    public void editPasswordCheck2() {
-
-        if (!editWindow.isVisible() && !frame.isVisible()) {
-            frame.getContentPane().removeAll();
-            pass.setText("");
-            JLabel title = new JLabel("      Enter PIN");
-            title.setHorizontalTextPosition(SwingConstants.CENTER);
-            enterButton.addMouseListener(this);
-            frame.setLayout(new FormLayout("10px,115px,10px", "fill:pref:grow,fill:pref:grow,fill:pref:grow,10px"));
-            CellConstraints cc = new CellConstraints();
-
-            frame.setSize(new Dimension(135, 100));
-            frame.setMaximumSize(new Dimension(135, 100));
-            frame.setMinimumSize(new Dimension(135, 100));
-
-            title.setPreferredSize(new Dimension(100, 20));
-            frame.add(title, cc.xy(2, 1));
-            frame.add(pass, cc.xy(2, 2));
-            frame.add(enterButton, cc.xy(2, 3));
-
-            Dimension dim = Toolkit.getDefaultToolkit().getScreenSize();
-            int w = frame.getSize().width;
-            int h = frame.getSize().height;
-            int x = (dim.width - w) / 2;
-            int y = (dim.height - h) / 2;
-
-            if (frame.getKeyListeners().length > 0) {
-                frame.removeKeyListener(frame.getKeyListeners()[0]);
-                enterButton.removeKeyListener(enterButton.getKeyListeners()[0]);
-                pass.removeKeyListener(pass.getKeyListeners()[0]);
-                if (pass.getKeyListeners().length > 0) {
-                    pass.removeKeyListener(pass.getKeyListeners()[0]);
-                }
-            }
-
-            frame.addKeyListener(new MyKeyListener(this));
-            title.addKeyListener(new MyKeyListener(this));
-            enterButton.addKeyListener(new MyKeyListener(this));
-            pass.addKeyListener(new MyKeyListener(this));
-
-            frame.setLocation(x, y);
-            frame.setVisible(true);
-
-        }
-    }
-
+    public void editPasswordCheck2() { editPasswordCheck(); }
     // fills the arrays with the stored values of providers and secrets
     public void arrayFill(String decrypted) {
 
@@ -716,118 +624,144 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
     }
 
     private void componentInit() {
+        noFocusBackgroundColor = UIManager.getColor("Panel.background");
+        focusBackgroundColor = Color.LIGHT_GRAY;
+        setLayout(null);
 
-        this.noFocusBackgroundColor = UIManager.getColor("Panel.background");
-        this.focusBackgroundColor = Color.LIGHT_GRAY;
+        for (JLabel item : new JLabel[]{nameButton,nextButton,closeLabel,editButton,all}) {
 
-		FormLayout layout = new FormLayout(
-			String.valueOf(17*ResizeMultiplier)+"px,fill:pref:grow,1dlu,"+
-			String.valueOf(40*ResizeMultiplier)+"px,"+
-			String.valueOf(10*ResizeMultiplier)+"px", // Cols
-			String.valueOf(10*ResizeMultiplier)+"px,"+
-			String.valueOf(2*ResizeMultiplier)+"px,"+
-			String.valueOf(14*ResizeMultiplier)+"px,"+
-			String.valueOf(14*ResizeMultiplier)+"px,"+
-			String.valueOf(2*ResizeMultiplier)+"px,"+
-			String.valueOf(5*ResizeMultiplier)+"px,"+
-			String.valueOf(17*ResizeMultiplier)+"px,"+
-			String.valueOf(10*ResizeMultiplier)+"px,"+
-			String.valueOf(10*ResizeMultiplier)+"px"); // Rows
+            item.setForeground(new Color(0xe4e7ef));
+            item.setVerticalAlignment(SwingConstants.CENTER);
+            add(item);
+        }
+        nameButton.putClientProperty("html.disable",Boolean.TRUE);
+        nameButton.setToolTipText(nameButton.getText().trim());
+        nameButton.addPropertyChangeListener("text",e -> nameButton.setToolTipText(nameButton.getText().trim()));
+        nextButton.setText("›");
+        closeLabel.setText("×");
+        for (JLabel item : new JLabel[]{nextButton,closeLabel}) {
+            item.setHorizontalAlignment(SwingConstants.CENTER);
 
-
-        setLayout(layout);
-        setBackground(Color.white);
-
-        CellConstraints cc = new CellConstraints();
-
-        try {
-
-            // Load the LCD font
-
-			Font font32 = this.font.deriveFont((float)(32*ResizeMultiplier));
-			Font font20 = this.font.deriveFont((float)(20*ResizeMultiplier));
-			Font font13 = this.font.deriveFont((float)(13*ResizeMultiplier));
-			Font font12 = new Font("Monospace", Font.BOLD, 8*ResizeMultiplier);
-			Font font11 = new Font("Monospace", Font.BOLD, 8*ResizeMultiplier);
-
-            codeField.setFont(font32);
-            copyLabel.setFont(font13);
-            nextLabel.setFont(font13);
-            nameButton.setFont(font11);
-            editButton.setFont(font11);
-            nextButton.setFont(font11);
-            progressLabel.setFont(font20);
-            closeLabel.setFont(font12);
-
-            Color c = new Color(155, 220, 120, 120);
-            closeLabel.setForeground(c);
-            nameButton.setForeground(c);
-            nameButton.setBackground(Color.BLACK);
-            editButton.setForeground(c);
-            editButton.setBackground(Color.BLACK);
-            editButton.setBorder(null);
-            nextButton.setForeground(c);
-            // closeLabel.setBorder(BorderFactory.createLineBorder(Color.red));
-
-            copyLabel.setToolTipText("Click to copy code");
-            nextLabel.setToolTipText("Click for next code");
-            editButton.setToolTipText("Edit secrets");
-            nextButton.setToolTipText("Display next provider");
-            closeLabel.setToolTipText("Exit");
-
-        } catch (Exception e) {
-            e.printStackTrace();
         }
 
-		codeField.setPreferredSize(new Dimension(100*ResizeMultiplier, 30*ResizeMultiplier));
-		copyLabel.setPreferredSize(new Dimension(60*ResizeMultiplier, 30*ResizeMultiplier));
-		nextLabel.setPreferredSize(new Dimension(60*ResizeMultiplier, 30*ResizeMultiplier));
-		editButton.setPreferredSize(new Dimension(10*ResizeMultiplier, 10*ResizeMultiplier));
-		nameButton.setPreferredSize(new Dimension(10*ResizeMultiplier, 10*ResizeMultiplier));
-        copyLabel.addMouseListener(this);
-        nextLabel.addMouseListener(this);
-        editButton.addMouseListener(this);
-        nextButton.addMouseListener(this);
+        codeField.setHorizontalAlignment(SwingConstants.CENTER);
+        add(codeField);
+        copyLabel.setText("Copy");
+        nextLabel.setText("Next");
+        for (JLabel item : new JLabel[]{copyLabel,nextLabel}) {
 
-        nameButton.setAlignmentX(LEFT_ALIGNMENT);
+            item.setHorizontalAlignment(SwingConstants.CENTER);
+            add(item);
+        }
 
-		closeLabel.setPreferredSize(new Dimension(10*ResizeMultiplier, 10*ResizeMultiplier));
-        closeLabel.addMouseListener(this);
-        // Show textfield with number
-        add(codeField, cc.xywh(2, 3, 1, 2)); // 2nd col 3rd row
-
-        // Show copy button, next button, name button, edit button
-        add(copyLabel, cc.xy(4, 3)); // 4th col 3rd row
-
-        add(nextLabel, cc.xy(4, 4)); // 4th col 4th row
-
-        add(nameButton, cc.xywh(1, 1, 2, 1)); // 2st col 1st row
-
-        add(editButton, cc.xy(4, 7));
-        JLabel all = new JLabel("All ▾");
-        all.setFont(editButton.getFont());
-        all.setForeground(Color.DARK_GRAY);
+        progressLabel.setForeground(new Color(0xb4c956));
+        progressLabel.setHorizontalAlignment(SwingConstants.CENTER);
+        add(progressLabel);
+        for (JLabel item : new JLabel[]{copyLabel,nextLabel,editButton,nextButton,closeLabel,all})
+            item.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        for (JLabel item : new JLabel[]{copyLabel,nextLabel,editButton,nextButton,closeLabel})
+            item.addMouseListener(this);
+        copyLabel.setToolTipText("Copy code");
+        nextLabel.setToolTipText("Preview next code");
+        editButton.setToolTipText("Edit secrets");
+        nextButton.setToolTipText("Next account");
+        closeLabel.setToolTipText("Exit");
         all.addMouseListener(new MouseAdapter() {
             public void mouseClicked(MouseEvent event) {
-                vault.toggle();
-                all.setText(all.getText().startsWith("All") ? "Hide ▴" : "All ▾");
+                if (!SwingUtilities.isLeftMouseButton(event) || event.isPopupTrigger()) return;
+                all.setText(vault.toggle() ? "Hide ▴" : "Show ▾");
             }
         });
-        add(all,cc.xy(2,7)); // 4th col 1st row
-
-        // Show timer countdown
-        add(progressLabel, cc.xywh(2, 6, 3, 1)); // 2nd col 6th row spans 3 cols
-
-        add(closeLabel, cc.xy(5, 1)); //
-
-        add(nextButton, cc.xy(4, 1));
-        // Start the counter thread - fires an event every two seconds
-
+        add(grip);
+        grip.setCursor(Cursor.getPredefinedCursor(Cursor.SE_RESIZE_CURSOR));
+        grip.setToolTipText("Drag to resize · Right-click for size");
+        MouseAdapter resize = new MouseAdapter() {
+            private int initial, startX, startY;
+            private boolean active;
+            @Override public void mousePressed(MouseEvent e) {
+                active = SwingUtilities.isLeftMouseButton(e) && !e.isPopupTrigger();
+                initial = zoom;
+                startX = e.getXOnScreen();
+                startY = e.getYOnScreen();
+            }
+            @Override public void mouseDragged(MouseEvent e) {
+                if (!active) return;
+                int dx = e.getXOnScreen()-startX, dy = e.getYOnScreen()-startY;
+                int delta = Math.abs(dx)>=Math.abs(dy) ? Math.round(dx/3.2f) : Math.round(dy/1.32f);
+                setZoom(initial+delta,false);
+            }
+            @Override public void mouseReleased(MouseEvent e) {
+                if (active) setZoom(zoom,true);
+                active = false;
+            }
+        };
+        grip.addMouseListener(resize);
+        grip.addMouseMotionListener(resize);
+        JPopupMenu sizes = new JPopupMenu();
+        for (int percent : new int[]{75,90,100,125,150,175,200}) {
+            JMenuItem item = sizes.add(percent==100 ? "100% (system default)" : percent+"%");
+            item.addActionListener(e -> setZoom(percent,true));
+        }
+        setComponentPopupMenu(sizes);
+        for (Component child : getComponents()) ((JComponent)child).setInheritsPopupMenu(true);
+        int saved = 100;
+        try {
+            java.nio.file.Path path = sizeFile();
+            if (java.nio.file.Files.isRegularFile(path) && java.nio.file.Files.size(path)<10)
+                saved = Integer.parseInt(java.nio.file.Files.readString(path).trim());
+        } catch (IOException | NumberFormatException ignored) {}
+        setZoom(saved,false);
         Counter cd = new Counter();
         cd.addActionListener(this);
         cd.start();
     }
 
+    private java.nio.file.Path sizeFile() {
+        return getStorageDirectory().toPath().resolve(".jauthx-zoom");
+    }
+
+    void setZoom(int percent, boolean persist) {
+        zoom = Math.max(75,Math.min(200,percent));
+        setPreferredSize(new Dimension(px(320),px(132)));
+        Font label = new Font(Font.SANS_SERIF,Font.BOLD,px(14));
+        for (JLabel item : new JLabel[]{nameButton,editButton,all,copyLabel,nextLabel})
+            item.setFont(label);
+        closeLabel.setFont(label.deriveFont((float)px(21)));
+        nextButton.setFont(closeLabel.getFont());
+        codeField.setFont(font.deriveFont((float)px(52)));
+        progressLabel.setFont(new Font(Font.MONOSPACED,Font.BOLD,px(14)));
+        vault.resizeList();
+        Window window = SwingUtilities.getWindowAncestor(this);
+        if (window!=null) {
+            window.pack();
+            if (persist) {
+                GraphicsConfiguration gc = window.getGraphicsConfiguration();
+                Rectangle r = gc.getBounds();
+                Insets in = Toolkit.getDefaultToolkit().getScreenInsets(gc);
+                window.setLocation(Math.max(r.x+in.left,Math.min(window.getX(),r.x+r.width-in.right-window.getWidth())),
+                        Math.max(r.y+in.top,Math.min(window.getY(),r.y+r.height-in.bottom-window.getHeight())));
+            }
+        }
+        repaint();
+        if (persist) {
+            try { java.nio.file.Files.writeString(sizeFile(),Integer.toString(zoom)); }
+            catch (IOException e) { grip.setToolTipText("Cannot save window size"); }
+        }
+    }
+
+    @Override public void doLayout() {
+        int w = getWidth();
+        nameButton.setBounds(px(8),0,w-px(76),px(30));
+        nextButton.setBounds(w-px(66),0,px(32),px(30));
+        closeLabel.setBounds(w-px(34),0,px(30),px(30));
+        codeField.setBounds(px(14),px(30),w-px(95),px(72));
+        copyLabel.setBounds(w-px(82),px(34),px(64),px(32));
+        nextLabel.setBounds(w-px(82),px(66),px(64),px(32));
+        all.setBounds(px(14),px(102),px(72),px(30));
+        progressLabel.setBounds(px(86),px(102),w-px(160),px(30));
+        editButton.setBounds(w-px(64),px(102),px(42),px(30));
+        grip.setBounds(w-18,getHeight()-18,18,18);
+    }
     @Override
     public void paintComponent(Graphics g) {
         super.paintComponent(g);
@@ -838,7 +772,7 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
             lcd.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             lcd.setPaint(new GradientPaint(0, 0, new Color(0x242633), 0, h, new Color(0x151722)));
             lcd.fillRect(0, 0, w, h);
-            int x = w / 24, y = h / 7, radius = Math.max(2, h / 18);
+            int x = w / 24, y = px(30), radius = Math.max(2, h / 18);
             lcd.setColor(new Color(0x0d1015));
             lcd.fillRoundRect(x - 1, y - 1, w - 2*x + 2, h - 2*y + 2, radius, radius);
             lcd.setPaint(new GradientPaint(0, y, new Color(0x879a37), 0, h-y, new Color(0xabb852)));
@@ -856,13 +790,13 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
             nextLabel.setForeground(Color.BLUE);
         }
         if (evt.getSource() == editButton) {
-            editButton.setForeground(Color.BLUE);
+            editButton.setForeground(new Color(0xc5dc65));
         }
         if (evt.getSource() == nextButton) {
-            nextButton.setForeground(Color.BLUE);
+            nextButton.setForeground(new Color(0xc5dc65));
         }
         if (evt.getSource() == closeLabel) {
-            closeLabel.setForeground(Color.BLUE);
+            closeLabel.setForeground(new Color(0xff897d));
         }
     }
 
@@ -874,17 +808,18 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
             nextLabel.setForeground(codeField.getForeground());
         }
         if (evt.getSource() == editButton) {
-            editButton.setForeground(new Color(155, 220, 120, 120));
+            editButton.setForeground(new Color(0xe4e7ef));
         }
         if (evt.getSource() == nextButton) {
-            nextButton.setForeground(new Color(155, 220, 120, 120));
+            nextButton.setForeground(new Color(0xe4e7ef));
         }
         if (evt.getSource() == closeLabel) {
-            closeLabel.setForeground(new Color(155, 220, 120, 120));
+            closeLabel.setForeground(new Color(0xe4e7ef));
         }
     }
 
     public void mouseClicked(MouseEvent evt) {
+        if (!SwingUtilities.isLeftMouseButton(evt) || evt.isPopupTrigger()) return;
         if (evt.getSource() == closeLabel) {
             if (editWindow.isVisible() && !save()) return;
             System.exit(0);
@@ -895,6 +830,7 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
     }
 
     public void mousePressed(MouseEvent evt) {
+        if (!SwingUtilities.isLeftMouseButton(evt) || evt.isPopupTrigger()) return;
 
         // Copies the code to the clipboard when the copy label is clicked
         if (evt.getSource() == copyLabel) {
@@ -922,27 +858,10 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
         } else if (evt.getSource() == nextButton) {
             // cycles through providers
             updateName(1);
-        } else if (evt.getSource() == enterButton) {
-            String passTry = new String(pass.getPassword());
-            if (passTry.equals(this.password)) {
-                this.checkPass = true;
-                this.frame.dispose();
-                this.extraTableRows = 0;
-                this.showEditWindow();
-            }
         } else if (evt.getSource() == addButton) {
             addRow();
         } else if (evt.getSource() == saveButton) {
             if (save()) editWindow.dispose();
-        } else if (evt.getSource() == enterButton2) {
-            String newPassword = new String(this.newPass.getPassword());
-            if (!newPassword.equals("") && !newPassword.equals(" ")) {
-                this.password = newPassword;
-                this.firstFrame.dispose();
-                this.setVisible(true);
-                this.extraTableRows = 0;
-                this.showEditWindow();
-            }
         } else if (evt.getSource() == minusButton) {
             deleteRow();
         } else if (editWindow.isVisible()) {
@@ -960,16 +879,10 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
     }
 
     public void mouseReleased(MouseEvent evt) {
-
-        try {
-
-            if (evt.getSource() == copyLabel) {
-                Thread.sleep(1000);
-
-                copyLabel.setForeground(Color.black);
-            }
-        } catch (InterruptedException ie) {
-            System.out.println("Thread interrupted");
+        if (evt.getSource() == copyLabel) {
+            Timer reset = new Timer(300,e -> copyLabel.setForeground(Color.BLACK));
+            reset.setRepeats(false);
+            reset.start();
         }
     }
 
@@ -1327,12 +1240,14 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
 
             jf.setIconImage(icon);
             jf.setUndecorated(true);
+            jf.setResizable(false);
+            gui.nameButton.addMouseListener(jf);
+            gui.nameButton.addMouseMotionListener(jf);
             jf.add(gui);
-            jf.setDefaultCloseOperation(2);
+            jf.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
             jf.pack();
 
-			jf.setSize(175*ResizeMultiplier, 60*ResizeMultiplier);
-            jf.setLocation(dim.width - jf.getSize().width - 50, 30);
+            jf.setLocation(Math.max(0,dim.width - jf.getWidth() - 50), 30);
 
             jf.setVisible(true);
         } catch (Exception e) {
@@ -1392,6 +1307,7 @@ class AuthenticatorFrame extends JFrame implements MouseListener, MouseMotionLis
     int y2;
 
     public void mouseDragged(MouseEvent evt) {
+        if (!SwingUtilities.isLeftMouseButton(evt)) return;
         this.positionx = evt.getXOnScreen();
         this.positiony = evt.getYOnScreen();
 
@@ -1425,6 +1341,7 @@ class AuthenticatorFrame extends JFrame implements MouseListener, MouseMotionLis
     }
 
     public void mousePressed(MouseEvent evt) {
+        if (!SwingUtilities.isLeftMouseButton(evt) || evt.isPopupTrigger()) return;
         this.x1 = evt.getXOnScreen();
         this.y1 = evt.getYOnScreen();
     }
@@ -1436,6 +1353,7 @@ class AuthenticatorFrame extends JFrame implements MouseListener, MouseMotionLis
     }
 
     public void mouseClicked(MouseEvent evt) {
+        if (!SwingUtilities.isLeftMouseButton(evt) || evt.isPopupTrigger()) return;
     }
 
     public void mouseReleased(MouseEvent evt) {

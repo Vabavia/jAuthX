@@ -30,3 +30,4 @@ JAuthX_Save*
 *.app/
 *.dmg
 .build-mac.*/
+.jauthx-zoom
