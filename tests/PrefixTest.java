@@ -14,6 +14,21 @@ public final class PrefixTest {
         return field;
     }
 
+    static Rectangle ink(JLabel label,String text) {
+        String old=label.getText();
+        label.setText(text);
+        BufferedImage pixels=new BufferedImage(label.getWidth(),label.getHeight(),BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g=pixels.createGraphics();
+        label.printAll(g);
+        g.dispose();
+        label.setText(old);
+        Rectangle bounds=new Rectangle(0,0,-1,-1);
+        for(int y=0;y<pixels.getHeight();y++) for(int x=0;x<pixels.getWidth();x++)
+            if ((pixels.getRGB(x,y)>>>24)>=128) bounds.add(new Rectangle(x,y,1,1));
+        bounds.translate(label.getX(),label.getY());
+        return bounds;
+    }
+
     static AuthenticatorGUI open() {
         Font font;
         try (java.io.InputStream in = PrefixTest.class.getResourceAsStream("/JAuth/fonts/digital.ttf")) {
@@ -80,7 +95,7 @@ public final class PrefixTest {
                 if (restored.pass.getHeight()!=32 || restored.pass.getWidth()<120 || restored.pass.getFont().getSize2D()!=15.75f)
                     throw new AssertionError("Enter PIN");
                 restored.frame.dispose();
-                if (!host.getSize().equals(new Dimension(270,100))) throw new AssertionError(host.getSize());
+                if (!host.getSize().equals(new Dimension(350,120))) throw new AssertionError(host.getSize());
                 restored.vault.toggle();
                 JScrollPane scroll=(JScrollPane)host.getContentPane().getComponent(1);
                 JPanel rows=(JPanel)scroll.getViewport().getView();
@@ -91,9 +106,9 @@ public final class PrefixTest {
                         !restored.codeField.getText().matches("[0-9]{3} [0-9]{3}") || select.isEnabled())
                     throw new AssertionError("Select main account");
                 restored.vault.toggle();
-                restored.nameButton.setText("  Example Company");
+                restored.nameButton.setText("Example");
                 restored.codeField.setText("123 456");
-                restored.progressLabel.setText("-".repeat(15));
+                restored.progressLabel.setText("-".repeat(9));
                 for (int percent : new int[]{75,90,100,125,150,175,200,100}) {
                     restored.setZoom(percent,false);
                     Dimension compact=host.getSize();
@@ -113,21 +128,30 @@ public final class PrefixTest {
                         restored.vault.toggle();
                         if (!compact.equals(host.getSize())) throw new AssertionError("Collapse "+host.getSize());
                     }
-                    int edge=restored.px(19);
+                    int edge=(int)Math.floor(compact.height*0.14);
                     for (JLabel part : new JLabel[]{restored.codeField,restored.copyLabel,
                             restored.nextLabel,restored.progressLabel}) {
                         if (!part.getFont().getFontName().equals(restored.font.getFontName())
                                 || part.getY()<edge || part.getY()+part.getHeight()>compact.height-edge
-                                || part.getFontMetrics(part.getFont()).stringWidth(part.getText())>part.getWidth())
+                                || part.getWidth()<=0)
                             throw new AssertionError("LCD bounds or font at "+percent);
                     }
                     if (restored.progressLabel.getY()<restored.codeField.getY()+restored.codeField.getHeight())
                         throw new AssertionError("Timer overlaps digits");
-                    if (restored.nameButton.getHeight()<restored.nameButton.getPreferredSize().height ||
-                        restored.codeField.getWidth()<restored.codeField.getPreferredSize().width)
-                        throw new AssertionError("Clipping at "+percent+" "+restored.codeField.getPreferredSize());
+                    Rectangle title=ink(restored.nameButton,"Example");
+                    Rectangle numbers=ink(restored.codeField,"888 888");
+                    if (title.y<=0 || title.y+title.height>restored.nameButton.getHeight()
+                            || numbers.width<compact.width*0.55 || numbers.height<compact.height*0.33)
+                        throw new AssertionError("Clipping at "+percent+" "+title+" "+numbers);
                 }
-                BufferedImage preview=new BufferedImage(270,100,BufferedImage.TYPE_INT_RGB);
+                Rectangle full=ink(restored.progressLabel,"-".repeat(15));
+                Rectangle last=ink(restored.progressLabel,"-");
+                Rectangle digitsBounds=ink(restored.codeField,"888 888");
+                if (full.x!=37 || last.width!=12 || full.x!=last.x || last.height!=3 || full.width!=264 || full.y!=91
+                        || !digitsBounds.equals(new Rectangle(36,38,199,42))
+                        || !restored.nameButton.getForeground().equals(new Color(150,150,150)))
+                    throw new AssertionError("LCD reference: "+full+" "+last+" "+digitsBounds);
+                BufferedImage preview=new BufferedImage(350,120,BufferedImage.TYPE_INT_RGB);
                 Graphics2D graphics=preview.createGraphics();
                 restored.printAll(graphics); graphics.dispose();
                 try { javax.imageio.ImageIO.write(preview,"PNG",home.resolve("preview.png").toFile()); }

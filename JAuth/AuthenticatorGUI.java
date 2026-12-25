@@ -23,13 +23,14 @@ import java.util.regex.Pattern;
 
 public final class AuthenticatorGUI extends JPanel implements FocusListener, ActionListener, MouseListener, MouseMotionListener {
     // Swing applies the display scale separately on each monitor.
-    // The default compact size is 270 × 100 logical pixels.
-    private static final double BASE_SCALE = 1.04;
+    // The default compact size is 350 × 120 logical pixels.
+    private static final int BASE_WIDTH = 350, BASE_HEIGHT = 120;
+    private static final Color BEZEL_TEXT = new Color(150,150,150);
     private int zoom = 100;
-    int px(int units) { return (int)Math.round(units * BASE_SCALE * zoom / 100.0); }
+    int px(int units) { return (int)Math.round(units * (double)zoom / 100.0); }
     private final JLabel grip = new JLabel() {
         @Override protected void paintComponent(Graphics g) {
-            g.setColor(new Color(0xaab1bd));
+            g.setColor(BEZEL_TEXT);
             for (int i=4; i<=12; i+=4)
                 g.drawLine(getWidth()-i-2,getHeight()-3,getWidth()-3,getHeight()-i-2);
         }
@@ -53,26 +54,43 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
     final QrImport qr = new QrImport(this);
     private static File marker() { return new File(getStorageDirectory(), ".jauthx-keychain"); }
 
-    private static final class LcdLabel extends JLabel {
-        LcdLabel(String text) { super(text); }
+    // Measurements in the original 350 x 120 window, excluding the desktop.
+    // Keep a fixed glyph template so a leading 1 or a shorter timer cannot shift the display.
+    private final class LcdLabel extends JLabel {
+        private final String sample;
+        private final int left, top, width, height;
+        LcdLabel(String text, String sample, int left, int top, int width, int height) {
+            super(text);
+            this.sample=sample;
+            this.left=left;
+            this.top=top;
+            this.width=width;
+            this.height=height;
+        }
         @Override protected void paintComponent(Graphics graphics) {
+            if (getText().isEmpty()) return;
             Graphics2D g=(Graphics2D)graphics.create();
             try {
-                g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
+                g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS,RenderingHints.VALUE_FRACTIONALMETRICS_ON);
                 g.setColor(getForeground());
-                java.awt.font.GlyphVector digits=getFont().createGlyphVector(g.getFontRenderContext(),getText());
-                java.awt.geom.Rectangle2D bounds=digits.getVisualBounds();
-                float x=getHorizontalAlignment()==LEFT ? (float)-bounds.getX()
-                        : (float)(getWidth()/2.0-bounds.getCenterX());
-                float y=(float)(getHeight()/2.0-bounds.getCenterY());
-                g.drawGlyphVector(digits,x,y);
+                java.awt.font.FontRenderContext context=g.getFontRenderContext();
+                java.awt.geom.Rectangle2D bounds=getFont().createGlyphVector(context,sample).getVisualBounds();
+                g.translate(refX(left)-getX(),refY(top)-getY());
+                g.scale((refX(left+width)-refX(left))/bounds.getWidth(),
+                        (refY(top+height)-refY(top))/bounds.getHeight());
+                g.translate(-bounds.getX(),-bounds.getY());
+                g.fill(getFont().createGlyphVector(context,getText()).getOutline());
             } finally { g.dispose(); }
         }
     }
-    public JLabel codeField = new LcdLabel("--- ---");
-    public JLabel copyLabel = new LcdLabel("Copy");
-    public JLabel nextLabel = new LcdLabel("Next");
-    public JLabel progressLabel = new LcdLabel("");
+    private double refX(int x) { return x * getWidth()/(double)BASE_WIDTH; }
+    private double refY(int y) { return y * getHeight()/(double)BASE_HEIGHT; }
+
+    public JLabel codeField = new LcdLabel("--- ---","888 888",36,38,199,42);
+    public JLabel copyLabel = new LcdLabel("Copy","Copy",263,33,46,17);
+    public JLabel nextLabel = new LcdLabel("Next","Next",263,61,46,17);
+    public JLabel progressLabel = new LcdLabel("","-".repeat(15),37,91,264,3);
     public JLabel closeLabel = new JLabel("x");
     public JLabel nameButton = new JLabel("");
     public JLabel editButton = new JLabel("Edit");
@@ -169,15 +187,15 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
         if (!this.providerSecrets.get(this.currentProvider).equals("DUMMY-SECRET")) {
             this.setSecret(this.providerSecrets.get(this.currentProvider));
             if (this.providerSecrets.size() != 0 || !this.currentProvider.equals("")) {
-                nameButton.setText("  " + this.currentProvider); // update provider
+                nameButton.setText(this.currentProvider); // update provider
             } else {
-                nameButton.setText("  Edit Secrets");
+                nameButton.setText("Edit Secrets");
             } // displays current provider
             if (nameButton.getText().trim().equals("")) {
                 nameButton.setText("Edit Secrets");
             }
         } else {
-            nameButton.setText("  Edit Secrets");
+            nameButton.setText("Edit Secrets");
             codeField.setText("--- ---");
             this.setSecret("");
         }
@@ -591,11 +609,11 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
 
         // If it's DUMMY-SECRET, then display dashes
         if (currentSecret.equals(this.defaultSecret) || currentSecret.equals("")) {
-            this.nameButton.setText("  Edit Secrets");
+            this.nameButton.setText("Edit Secrets");
             this.codeField.setText("--- ---");
             this.setSecret("");
         } else {
-            this.nameButton.setText("  " + this.currentProvider);
+            this.nameButton.setText(this.currentProvider);
             this.setSecret(currentSecret);
         }
         refreshDisplay();
@@ -646,15 +664,15 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
 
         for (JLabel item : new JLabel[]{nameButton,nextButton,closeLabel,editButton,all}) {
 
-            item.setForeground(new Color(0xe4e7ef));
+            item.setForeground(BEZEL_TEXT);
             item.setVerticalAlignment(SwingConstants.CENTER);
             add(item);
         }
         nameButton.putClientProperty("html.disable",Boolean.TRUE);
         nameButton.setToolTipText(nameButton.getText().trim());
         nameButton.addPropertyChangeListener("text",e -> nameButton.setToolTipText(nameButton.getText().trim()));
-        nextButton.setText("›");
-        closeLabel.setText("×");
+        nextButton.setText(">");
+        closeLabel.setText("x");
         for (JLabel item : new JLabel[]{nextButton,closeLabel}) {
             item.setHorizontalAlignment(SwingConstants.CENTER);
 
@@ -703,7 +721,7 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
             @Override public void mouseDragged(MouseEvent e) {
                 if (!active) return;
                 int dx = e.getXOnScreen()-startX, dy = e.getYOnScreen()-startY;
-                int delta = Math.abs(dx)>=Math.abs(dy) ? (int)Math.round(dx/(2.6*BASE_SCALE)) : dy;
+                int delta = Math.abs(dx)>=Math.abs(dy) ? (int)Math.round(dx*100.0/BASE_WIDTH) : (int)Math.round(dy*100.0/BASE_HEIGHT);
                 setZoom(initial+delta,false);
             }
             @Override public void mouseReleased(MouseEvent e) {
@@ -747,23 +765,14 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
 
     void setZoom(int percent, boolean persist) {
         zoom = Math.max(75,Math.min(200,percent));
-        setPreferredSize(new Dimension(px(260),zoom));
-        Font label = UIManager.getFont("Label.font").deriveFont(Font.BOLD,(float)px(13));
-        for (JLabel item : new JLabel[]{nameButton,editButton,all})
+        setPreferredSize(new Dimension(px(BASE_WIDTH),px(BASE_HEIGHT)));
+        Font label = new Font("Monospace", Font.BOLD, 16).deriveFont(16f*zoom/100f);
+        for (JLabel item : new JLabel[]{nameButton,editButton,all,closeLabel,nextButton})
             item.setFont(label);
-        closeLabel.setFont(label.deriveFont((float)px(18)));
-        nextButton.setFont(closeLabel.getFont());
-        Font digits = font.deriveFont((float)px(50));
-        while (codeField.getFontMetrics(digits).stringWidth("888 888") > px(260)-px(75)-px(6))
-            digits = digits.deriveFont(digits.getSize2D()-1f);
-        codeField.setFont(digits);
-        Font controls = font.deriveFont((float)px(20));
-        copyLabel.setFont(controls);
-        nextLabel.setFont(controls);
-        Font timer = font.deriveFont((float)px(30));
-        while (progressLabel.getFontMetrics(timer).stringWidth("-".repeat(15)) > px(212))
-            timer = timer.deriveFont(timer.getSize2D()-1f);
-        progressLabel.setFont(timer);
+        codeField.setFont(font.deriveFont(64f*zoom/100f));
+        copyLabel.setFont(font.deriveFont(26f*zoom/100f));
+        nextLabel.setFont(copyLabel.getFont());
+        progressLabel.setFont(font.deriveFont(40f*zoom/100f));
         vault.resizeList();
         Window window = SwingUtilities.getWindowAncestor(this);
         if (window!=null) {
@@ -783,42 +792,35 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
         }
     }
 
-    @Override public void doLayout() {
-        int w = getWidth();
-        int edge=px(19), bottom=getHeight()-edge;
-        int top=edge+px(4), timerTop=bottom-px(11);
-        int middle=(top+timerTop)/2;
-        nameButton.setBounds(px(5),0,w-px(62),edge);
-        nextButton.setBounds(w-px(55),0,px(26),edge);
-        closeLabel.setBounds(w-px(29),0,px(26),edge);
-        codeField.setBounds(px(11),top,w-px(75),timerTop-top);
-        copyLabel.setBounds(w-px(66),top,px(54),middle-top);
-        nextLabel.setBounds(w-px(66),middle,px(54),timerTop-middle);
-        progressLabel.setBounds(px(23),timerTop,w-px(46),px(10));
-        all.setBounds(px(10),bottom,px(60),edge);
-        editButton.setBounds(w-px(54),bottom,px(34),edge);
-        grip.setBounds(w-18,getHeight()-18,18,18);
+    private void place(JComponent item,int x,int y,int right,int bottom) {
+        int left=(int)Math.round(refX(x)), top=(int)Math.round(refY(y));
+        item.setBounds(left,top,(int)Math.round(refX(right))-left,(int)Math.round(refY(bottom))-top);
     }
+
+    @Override public void doLayout() {
+        place(nameButton,13,0,234,19);
+        place(nextButton,235,0,277,19);
+        place(closeLabel,318,0,350,19);
+        place(codeField,16,26,249,87);
+        place(copyLabel,251,25,330,55);
+        place(nextLabel,251,55,330,85);
+        place(progressLabel,25,87,322,100);
+        place(all,13,100,105,119);
+        place(editButton,250,100,307,119);
+        place(grip,330,101,350,120);
+    }
+
     @Override
     public void paintComponent(Graphics g) {
         super.paintComponent(g);
-        int w = getWidth(), h = getHeight();
-        if (w <= 0 || h <= 0) return;
         Graphics2D lcd = (Graphics2D) g.create();
         try {
-            // Preserve the original recessed LCD texture, including its inner shadow.
-            // Stretch the casing separately so the header and footer stay on the bezel.
             lcd.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-            int edge=px(19), iw=image.getWidth(this), ih=image.getHeight(this);
-            int top=Math.round(ih*19f/145), bottom=Math.round(ih*126f/145);
-            lcd.drawImage(image,0,0,w,edge,0,0,iw,top,this);
-            lcd.drawImage(image,0,edge,w,h-edge,0,top,iw,bottom,this);
-            lcd.drawImage(image,0,h-edge,w,h,0,bottom,iw,ih,this);
+            lcd.drawImage(image,0,0,getWidth(),getHeight(),this);
         } finally {
             lcd.dispose();
         }
     }
-
     public void mouseEntered(MouseEvent evt) {
         if (evt.getSource() == copyLabel) {
             copyLabel.setForeground(Color.BLUE);
@@ -827,13 +829,13 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
             nextLabel.setForeground(Color.BLUE);
         }
         if (evt.getSource() == editButton) {
-            editButton.setForeground(new Color(0xc5dc65));
+            editButton.setForeground(Color.BLUE);
         }
         if (evt.getSource() == nextButton) {
-            nextButton.setForeground(new Color(0xc5dc65));
+            nextButton.setForeground(Color.BLUE);
         }
         if (evt.getSource() == closeLabel) {
-            closeLabel.setForeground(new Color(0xff897d));
+            closeLabel.setForeground(Color.BLUE);
         }
     }
 
@@ -845,13 +847,13 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
             nextLabel.setForeground(codeField.getForeground());
         }
         if (evt.getSource() == editButton) {
-            editButton.setForeground(new Color(0xe4e7ef));
+            editButton.setForeground(BEZEL_TEXT);
         }
         if (evt.getSource() == nextButton) {
-            nextButton.setForeground(new Color(0xe4e7ef));
+            nextButton.setForeground(BEZEL_TEXT);
         }
         if (evt.getSource() == closeLabel) {
-            closeLabel.setForeground(new Color(0xe4e7ef));
+            closeLabel.setForeground(BEZEL_TEXT);
         }
     }
 
