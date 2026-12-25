@@ -307,6 +307,10 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
                 field.setDocument(doc);
             }
             field.getDocument().putProperty(Document.TitleProperty, names[col]);
+            // Let the shared column widths determine the layout, even for very long secrets.
+            Dimension size = new Dimension(0, field.getPreferredSize().height);
+            field.setPreferredSize(size);
+            field.setMinimumSize(size);
             field.setText(values[col]);
             qr.bind(field);
             field.addKeyListener(new MyKeyListener(this));
@@ -341,30 +345,14 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
 
         this.table.setLayout(layout);
 
-        //Set the column header labels
-        JLabel providerLabel = new JLabel("Providers");
-        JLabel secretLabel = new JLabel("Secrets");
-        JLabel pinLabel = new JLabel("Prefix");
-        JPanel labelPanel = new JPanel();
-        GridBagLayout providerSecretPanelLayout = this.getEditPanelLayout();
-        labelPanel.setLayout(providerSecretPanelLayout);
-
-        GridBagConstraints providerLabelConstraints = this.getEditPanelComponentConstraints();
-        providerLabelConstraints.insets = new Insets(0, 5, 0, 3);
-        labelPanel.add(providerLabel, providerLabelConstraints);
-
-        GridBagConstraints secretLabelConstraints = this.getEditPanelComponentConstraints();
-        secretLabelConstraints.gridx = 1;
-        secretLabelConstraints.insets = new Insets(0, 5, 0, 3);
-        labelPanel.add(secretLabel, secretLabelConstraints);
-
-        GridBagConstraints pinLabelConstraints = this.getEditPanelComponentConstraints();
-        pinLabelConstraints.gridx = 2;
-        pinLabelConstraints.insets = new Insets(0, 5, 0, 3);
-        labelPanel.add(pinLabel, pinLabelConstraints);
-        pinLabelConstraints.gridx = 3;
-        labelPanel.add(new JLabel("Suffix"),pinLabelConstraints);
-
+        JPanel labelPanel = new JPanel(getEditPanelLayout());
+        for (String heading : new String[]{"Providers", "Secrets", "Prefix", "Suffix"}) {
+            GridBagConstraints cell = getEditPanelComponentConstraints();
+            cell.gridx = labelPanel.getComponentCount();
+            JLabel label = new JLabel(heading);
+            label.setBorder(BorderFactory.createEmptyBorder(0,3,0,0));
+            labelPanel.add(label,cell);
+        }
         this.table.add(labelPanel);
 
         this.boxes.clear();

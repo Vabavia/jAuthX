@@ -40,6 +40,19 @@ public final class PrefixTest {
                 ui.addRow();
                 ui.editWindow.validate();
                 JPanel added = ui.providerSecretPanels.get(1);
+                JPanel first=ui.providerSecretPanels.get(0);
+                JPanel headings=(JPanel)ui.table.getComponent(0);
+                for (int col=0;col<4;col++)
+                    ((JTextField)added.getComponent(col)).setText("W".repeat(200));
+                ui.editWindow.validate();
+                for (int col=0;col<4;col++) {
+                    Rectangle bounds=added.getComponent(col).getBounds();
+                    if (bounds.width<=0 || !bounds.equals(first.getComponent(col).getBounds())
+                            || !bounds.equals(headings.getComponent(col).getBounds()))
+                        throw new AssertionError("Misaligned editor column "+col);
+                    if (((JTextField)added.getComponent(col)).getText().length()!=200)
+                        throw new AssertionError("Truncated field");
+                }
                 ((JTextField) added.getComponent(0)).setText("Example");
                 ((JTextField) added.getComponent(1)).setText("AAAAAAAAAAAAAAAA");
                 prefix(added).setText("002");
