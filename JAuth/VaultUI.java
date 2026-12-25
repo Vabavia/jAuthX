@@ -13,6 +13,7 @@ final class VaultUI {
     private final JPanel list = new JPanel(new GridLayout(0,1,0,3));
     private final JScrollPane scroll = new JScrollPane(list);
     private final Map<String,JButton> buttons = new LinkedHashMap<>();
+    private final Map<String,JButton> selectors = new LinkedHashMap<>();
     private final javax.swing.Timer timer = new javax.swing.Timer(1000,e -> refresh());
     final JCheckBox keychain = new JCheckBox("macOS Keychain");
 
@@ -32,12 +33,14 @@ final class VaultUI {
             timer.stop();
             frame.remove(scroll);
         }
+        ui.setExpanded(expand);
         frame.pack();
         frame.repaint();
         return expand;
     }
     void rebuild() {
         buttons.clear();
+        selectors.clear();
         list.removeAll();
         for (String name : ui.providerSecrets.keySet()) {
             JButton button = new JButton();
@@ -45,16 +48,44 @@ final class VaultUI {
             button.setToolTipText("Copy with prefix and suffix");
             button.addActionListener(e -> copy(name,code(name)));
             buttons.put(name,button);
-            list.add(button);
+            JButton select = new JButton("↑");
+            select.setToolTipText("Show in main window");
+            select.getAccessibleContext().setAccessibleName("Show in main window");
+            select.setMargin(new Insets(1,4,1,4));
+            select.addActionListener(e -> {
+                ui.currentProvider = name;
+                ui.updateName(0);
+            });
+            selectors.put(name,select);
+            JPanel row = new JPanel(new BorderLayout(3,0));
+            button.setMargin(new Insets(2,4,2,4));
+            row.add(button,BorderLayout.CENTER);
+            row.add(select,BorderLayout.EAST);
+            list.add(row);
         }
-        refresh();
+        updateSelection();
         resizeList();
         if (scroll.getParent()!=null) SwingUtilities.getWindowAncestor(ui).pack();
     }
 
+    void updateSelection() {
+        selectors.forEach((name,button) -> {
+            boolean active=name.equals(ui.currentProvider);
+            button.setText(active ? "✓" : "↑");
+            button.setEnabled(!active);
+        });
+    }
+
     void resizeList() {
+        for (JButton button : selectors.values()) {
+            button.setFont(new Font(Font.DIALOG,Font.BOLD,ui.px(15)));
+            button.setPreferredSize(new Dimension(ui.px(32),ui.px(27)));
+        }
         for (JButton button : buttons.values())
-            button.setFont(button.getFont().deriveFont((float)ui.px(14)));
+            button.setFont(AuthenticatorGUI.codeFont(ui.px(14)));
+        refresh();
+        list.setPreferredSize(null);
+        list.setPreferredSize(new Dimension(1,list.getPreferredSize().height));
         scroll.setPreferredSize(new Dimension(ui.getPreferredSize().width,
                 Math.min(ui.px(330),list.getPreferredSize().height+6)));
         list.revalidate();
@@ -75,7 +106,17 @@ final class VaultUI {
         buttons.forEach((name,button) -> {
             String value = code(name);
             button.setEnabled(!value.isEmpty());
-            button.setText(name+"     "+(value.isEmpty() ? "—" : value.substring(0,3)+" "+value.substring(3)));
+            String digits=value.isEmpty() ? "—" : value.substring(0,3)+" "+value.substring(3);
+            String label=name;
+            FontMetrics metrics=button.getFontMetrics(button.getFont());
+            int room=ui.px(260)-ui.px(32)-36-metrics.stringWidth("   "+digits);
+            if (metrics.stringWidth(label)>room) {
+                int end=label.length();
+                while (end>0 && metrics.stringWidth(label.substring(0,end)+"…")>room)
+                    end=label.offsetByCodePoints(end,-1);
+                label=label.substring(0,end)+"…";
+            }
+            button.setText(label+"   "+digits);
         });
     }
 

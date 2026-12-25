@@ -64,7 +64,17 @@ public final class PrefixTest {
                 if (restored.pass.getHeight()<36 || restored.pass.getWidth()<170)
                     throw new AssertionError("Enter PIN");
                 restored.frame.dispose();
-                if (!host.getSize().equals(new Dimension(320,132))) throw new AssertionError(host.getSize());
+                if (!host.getSize().equals(new Dimension(260,98))) throw new AssertionError(host.getSize());
+                restored.vault.toggle();
+                JScrollPane scroll=(JScrollPane)host.getContentPane().getComponent(1);
+                JPanel rows=(JPanel)scroll.getViewport().getView();
+                JButton select=(JButton)((JPanel)rows.getComponent(1)).getComponent(1);
+                restored.shownextcode=true;
+                select.doClick(0);
+                if (!"Example".equals(restored.currentProvider) || restored.shownextcode ||
+                        !restored.codeField.getText().matches("[0-9]{3} [0-9]{3}") || select.isEnabled())
+                    throw new AssertionError("Select main account");
+                restored.vault.toggle();
                 restored.nameButton.setText("  Example Company");
                 restored.codeField.setText("123 456");
                 restored.progressLabel.setText("------------");
@@ -84,11 +94,19 @@ public final class PrefixTest {
                         restored.codeField.getWidth()<restored.codeField.getPreferredSize().width)
                         throw new AssertionError("Clipping at "+percent+" "+restored.codeField.getPreferredSize());
                 }
-                BufferedImage preview=new BufferedImage(320,132,BufferedImage.TYPE_INT_RGB);
+                BufferedImage preview=new BufferedImage(260,98,BufferedImage.TYPE_INT_RGB);
                 Graphics2D graphics=preview.createGraphics();
                 restored.printAll(graphics); graphics.dispose();
                 try { javax.imageio.ImageIO.write(preview,"PNG",home.resolve("preview.png").toFile()); }
                 catch (java.io.IOException e) { throw new AssertionError(e); }
+                restored.vault.toggle();
+                BufferedImage expandedPreview=new BufferedImage(host.getWidth(),host.getHeight(),BufferedImage.TYPE_INT_RGB);
+                Graphics2D canvas=expandedPreview.createGraphics();
+                host.getContentPane().printAll(canvas);
+                canvas.dispose();
+                try { javax.imageio.ImageIO.write(expandedPreview,"PNG",home.resolve("expanded.png").toFile()); }
+                catch (java.io.IOException e) { throw new AssertionError(e); }
+                restored.vault.toggle();
                 restored.setZoom(125,true);
                 host.dispose();
                 restored.showEditWindow();

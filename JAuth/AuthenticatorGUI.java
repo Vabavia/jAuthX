@@ -51,7 +51,20 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
     final QrImport qr = new QrImport(this);
     private static File marker() { return new File(getStorageDirectory(), ".jauthx-keychain"); }
 
-    public JLabel codeField = new JLabel("--- ---");
+    public JLabel codeField = new JLabel("--- ---") {
+        @Override protected void paintComponent(Graphics graphics) {
+            Graphics2D g=(Graphics2D)graphics.create();
+            try {
+                g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                g.setColor(getForeground());
+                java.awt.font.GlyphVector digits=getFont().createGlyphVector(g.getFontRenderContext(),getText());
+                java.awt.geom.Rectangle2D bounds=digits.getVisualBounds();
+                float x=(float)(getWidth()/2.0-bounds.getCenterX());
+                float y=(float)(getHeight()/2.0-bounds.getCenterY());
+                g.drawGlyphVector(digits,x,y);
+            } finally { g.dispose(); }
+        }
+    };
     public JLabel copyLabel = new JLabel(" Copy");
     public JLabel nextLabel = new JLabel(" next");
     public JLabel progressLabel = new JLabel("");
@@ -571,6 +584,7 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
             }
         }
 
+        shownextcode = false;
         currcode = null;
         codeField.setText("--- ---");
         String currentSecret = this.providerSecrets.get(this.currentProvider);
@@ -584,6 +598,8 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
             this.nameButton.setText("  " + this.currentProvider);
             this.setSecret(currentSecret);
         }
+        refreshDisplay();
+        vault.updateSelection();
     }
 
     public void editPasswordCheck() {
@@ -669,7 +685,7 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
         all.addMouseListener(new MouseAdapter() {
             public void mouseClicked(MouseEvent event) {
                 if (!SwingUtilities.isLeftMouseButton(event) || event.isPopupTrigger()) return;
-                all.setText(vault.toggle() ? "Hide ▴" : "Show ▾");
+                vault.toggle();
             }
         });
         add(grip);
@@ -687,7 +703,7 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
             @Override public void mouseDragged(MouseEvent e) {
                 if (!active) return;
                 int dx = e.getXOnScreen()-startX, dy = e.getYOnScreen()-startY;
-                int delta = Math.abs(dx)>=Math.abs(dy) ? Math.round(dx/3.2f) : Math.round(dy/1.32f);
+                int delta = Math.abs(dx)>=Math.abs(dy) ? Math.round(dx/2.6f) : Math.round(dy/0.98f);
                 setZoom(initial+delta,false);
             }
             @Override public void mouseReleased(MouseEvent e) {
@@ -712,24 +728,36 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
         } catch (IOException | NumberFormatException ignored) {}
         setZoom(saved,false);
         Counter cd = new Counter();
+        refreshDisplay();
         cd.addActionListener(this);
         cd.start();
     }
+
+    void setExpanded(boolean expanded) { all.setText(expanded ? "Hide ▴" : "Show ▾"); }
 
     private java.nio.file.Path sizeFile() {
         return getStorageDirectory().toPath().resolve(".jauthx-zoom");
     }
 
+    static Font codeFont(int size) {
+        String family=System.getProperty("os.name").startsWith("Mac") ? "Menlo" : "Consolas";
+        Font face=new Font(family,Font.BOLD,size);
+        return face.getFamily().equalsIgnoreCase(family) ? face : new Font(Font.MONOSPACED,Font.BOLD,size);
+    }
+
     void setZoom(int percent, boolean persist) {
         zoom = Math.max(75,Math.min(200,percent));
-        setPreferredSize(new Dimension(px(320),px(132)));
-        Font label = new Font(Font.SANS_SERIF,Font.BOLD,px(14));
+        setPreferredSize(new Dimension(px(260),px(98)));
+        Font label = UIManager.getFont("Label.font").deriveFont(Font.BOLD,(float)px(13));
         for (JLabel item : new JLabel[]{nameButton,editButton,all,copyLabel,nextLabel})
             item.setFont(label);
-        closeLabel.setFont(label.deriveFont((float)px(21)));
+        closeLabel.setFont(label.deriveFont((float)px(18)));
         nextButton.setFont(closeLabel.getFont());
-        codeField.setFont(font.deriveFont((float)px(52)));
-        progressLabel.setFont(new Font(Font.MONOSPACED,Font.BOLD,px(14)));
+        Font digits = codeFont(px(44));
+        while (codeField.getFontMetrics(digits).stringWidth("888 888") > px(260)-px(75)-px(6))
+            digits = digits.deriveFont(digits.getSize2D()-1f);
+        codeField.setFont(digits);
+        progressLabel.setFont(new Font(Font.MONOSPACED,Font.BOLD,px(13)));
         vault.resizeList();
         Window window = SwingUtilities.getWindowAncestor(this);
         if (window!=null) {
@@ -751,15 +779,15 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
 
     @Override public void doLayout() {
         int w = getWidth();
-        nameButton.setBounds(px(8),0,w-px(76),px(30));
-        nextButton.setBounds(w-px(66),0,px(32),px(30));
-        closeLabel.setBounds(w-px(34),0,px(30),px(30));
-        codeField.setBounds(px(14),px(30),w-px(95),px(72));
-        copyLabel.setBounds(w-px(82),px(34),px(64),px(32));
-        nextLabel.setBounds(w-px(82),px(66),px(64),px(32));
-        all.setBounds(px(14),px(102),px(72),px(30));
-        progressLabel.setBounds(px(86),px(102),w-px(160),px(30));
-        editButton.setBounds(w-px(64),px(102),px(42),px(30));
+        nameButton.setBounds(px(5),0,w-px(62),px(23));
+        nextButton.setBounds(w-px(55),0,px(26),px(23));
+        closeLabel.setBounds(w-px(29),0,px(26),px(23));
+        codeField.setBounds(px(11),px(23),w-px(75),getHeight()-2*px(23));
+        copyLabel.setBounds(w-px(66),px(25),px(54),px(24));
+        nextLabel.setBounds(w-px(66),px(49),px(54),px(24));
+        all.setBounds(px(10),px(75),px(60),px(23));
+        progressLabel.setBounds(px(70),px(75),w-px(132),px(23));
+        editButton.setBounds(w-px(54),px(75),px(34),px(23));
         grip.setBounds(w-18,getHeight()-18,18,18);
     }
     @Override
@@ -772,7 +800,7 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
             lcd.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             lcd.setPaint(new GradientPaint(0, 0, new Color(0x242633), 0, h, new Color(0x151722)));
             lcd.fillRect(0, 0, w, h);
-            int x = w / 24, y = px(30), radius = Math.max(2, h / 18);
+            int x = w / 24, y = px(23), radius = Math.max(2, h / 18);
             lcd.setColor(new Color(0x0d1015));
             lcd.fillRoundRect(x - 1, y - 1, w - 2*x + 2, h - 2*y + 2, radius, radius);
             lcd.setPaint(new GradientPaint(0, y, new Color(0x879a37), 0, h-y, new Color(0xabb852)));
@@ -847,7 +875,7 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
             } else {
                 nextLabel.setForeground(Color.black);
             }
-            this.currcode = null;
+            refreshDisplay();
 
         } else if (evt.getSource() == editButton && !firstFrame.isVisible()) {
             // allows access to secrets/providers lists if password is entered
@@ -930,70 +958,19 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
     }
 
     public void actionPerformed(ActionEvent e) {
-
-        if (e.getSource() instanceof Counter) {
-
-            try {
-                String currcode = this.getCurrentCode();
-                String newcode = this.getNewCode();
-                String tmp = newcode.length() == 6 ? newcode : "------";
-
-                if (this.providerSecrets.get(this.currentProvider).equals("") ||
-                        this.providerSecrets.get(this.currentProvider).equals(this.defaultSecret)) {
-                    tmp = "------";
-                }
-                if (this.shownextcode) {
-
-                    codeField.setForeground(this.darkred);
-                    nextLabel.setForeground(this.darkred);
-                } else {
-
-                    codeField.setForeground(Color.black);
-                    nextLabel.setForeground(Color.black);
-
-                }
-
-                String newcodestr = tmp.substring(0, 3) + " " + tmp.substring(3, 6);
-
-                int remain = (int) (System.currentTimeMillis() % 30000 / 2000);
-
-                if (currcode == null || !newcode.equals(currcode)) {
-
-                    this.codeField.setText(newcodestr);
-                    this.currcode = newcode;
-                    // new Application().setDockIconBadge(tmp);
-                    int i = 0;
-                    String s = "";
-                    while (i <= 15 - remain) {
-                        s += "-";
-                        i++;
-                    }
-                    this.progressLabel.setText(s);
-
-                }
-            } catch (Exception ex) {
-                ex.printStackTrace();
-            }
-            String val = progressLabel.getText();
-
-            int len = val.length();
-            len--;
-
-            if (len < 0) {
-                len = 15;
-            }
-            ;
-
-            String s = "";
-            int i = 0;
-            while (i < len) {
-                s += "-";
-                i++;
-            }
-            this.progressLabel.setText(s);
-        }
+        if (e.getSource() instanceof Counter) refreshDisplay();
     }
 
+    private void refreshDisplay() {
+        String value = pcg == null || defaultSecret.equals(providerSecrets.get(currentProvider))
+                ? "" : getNewCode();
+        String digits = value.length()==6 ? value : "------";
+        codeField.setForeground(shownextcode ? darkred : Color.BLACK);
+        nextLabel.setForeground(codeField.getForeground());
+        codeField.setText(digits.substring(0,3)+" "+digits.substring(3));
+        currcode = value;
+        progressLabel.setText("-".repeat(15-(int)(System.currentTimeMillis()%30000/2000)));
+    }
     public static String getSecret(String[] args, Icon icon) {
 
         try {
@@ -1198,13 +1175,13 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
         Image icon = null;
 
         try {
-            InputStream fontStream = AuthenticatorGUI.class.getResourceAsStream("fonts/digital.ttf");
+
             InputStream imagestream = AuthenticatorGUI.class.getResourceAsStream("logo/lcd3.png");
             InputStream iconstream = AuthenticatorGUI.class.getResourceAsStream("logo/logo48.png");
 
             // secret = (String)Variables.getInstallerVariable("secret");
 
-            font = Font.createFont(Font.TRUETYPE_FONT, fontStream);
+            font = codeFont(44);
             image = ImageIO.read(imagestream);
             icon = ImageIO.read(iconstream);
 
