@@ -23,8 +23,8 @@ import java.util.regex.Pattern;
 
 public final class AuthenticatorGUI extends JPanel implements FocusListener, ActionListener, MouseListener, MouseMotionListener {
     // Swing applies the display scale separately on each monitor.
-    // The default compact size is 175 × 60 logical pixels.
-    private static final int BASE_WIDTH = 175, BASE_HEIGHT = 60;
+    // The minimum compact size is also the base size for manual zoom.
+    private static final int BASE_WIDTH = 205, BASE_HEIGHT = 80;
     private static final int ART_WIDTH = 350, ART_HEIGHT = 120;
     private static final Color BEZEL_TEXT = new Color(150,150,150);
     private static final Color BEZEL_HOVER = new Color(180,180,180);
@@ -767,8 +767,8 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
         grip.addMouseListener(resize);
         grip.addMouseMotionListener(resize);
         JPopupMenu sizes = new JPopupMenu();
-        for (int percent : new int[]{75,90,100,125,150,175,200}) {
-            JMenuItem item = sizes.add(percent==100 ? "100% (system default)" : percent+"%");
+        for (int percent : new int[]{100,125,150,175,200}) {
+            JMenuItem item = sizes.add(percent==100 ? "100% (minimum)" : percent+"%");
             item.addActionListener(e -> setZoom(percent,true));
         }
         setComponentPopupMenu(sizes);
@@ -789,7 +789,7 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
             if (java.nio.file.Files.isRegularFile(path) && java.nio.file.Files.size(path)<10)
                 saved = Integer.parseInt(java.nio.file.Files.readString(path).trim());
         } catch (IOException | NumberFormatException ignored) {}
-        return Math.max(75,Math.min(200,saved));
+        return Math.max(100,Math.min(200,saved));
     }
 
     private java.nio.file.Path sizeFile() {
@@ -803,9 +803,10 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
     }
 
     void setZoom(int percent, boolean persist) {
-        zoom = Math.max(75,Math.min(200,percent));
+        zoom = Math.max(100,Math.min(200,percent));
+        setMinimumSize(new Dimension(BASE_WIDTH,BASE_HEIGHT));
         setPreferredSize(new Dimension(px(BASE_WIDTH),px(BASE_HEIGHT)));
-        Font label = new Font("Monospace", Font.BOLD, 16).deriveFont(8f*zoom/100f);
+        Font label = new Font("Monospace", Font.BOLD, 16).deriveFont(10f*zoom/100f);
         for (JLabel item : new JLabel[]{nameButton,editButton,all,closeLabel,nextButton})
             item.setFont(label);
         codeField.setFont(font.deriveFont(32f*zoom/100f));
@@ -1284,6 +1285,7 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
             gui.nameButton.addMouseListener(jf);
             gui.nameButton.addMouseMotionListener(jf);
             jf.add(gui);
+            jf.setMinimumSize(gui.getMinimumSize());
             jf.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
             jf.pack();
 

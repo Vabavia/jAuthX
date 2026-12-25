@@ -140,7 +140,7 @@ public final class PrefixTest {
                 checkPin(restored.frame,restored.pass,390,125);
                 restored.frame.dispose();
                 restored.setZoom(100,false);
-                if (!host.getSize().equals(new Dimension(175,60))) throw new AssertionError(host.getSize());
+                if (!host.getSize().equals(new Dimension(205,80))) throw new AssertionError(host.getSize());
                 restored.vault.toggle();
                 checkHover(restored,"Hide");
                 JScrollPane scroll=(JScrollPane)host.getContentPane().getComponent(1);
@@ -156,10 +156,12 @@ public final class PrefixTest {
                 restored.nameButton.setText("Example");
                 restored.codeField.setText("123 456");
                 restored.progressLabel.setText("-".repeat(9));
-                for (int percent : new int[]{75,90,100,125,150,175,200}) {
+                for (int percent : new int[]{75,90,100,125,150,156,175,200}) {
                     restored.setZoom(percent,false);
                     Dimension compact=host.getSize();
-                    if (percent==150 && !compact.equals(new Dimension(263,90))) throw new AssertionError(compact);
+                    if (percent<=100 && !compact.equals(new Dimension(205,80))) throw new AssertionError(compact);
+                    if (percent==150 && !compact.equals(new Dimension(308,120))) throw new AssertionError(compact);
+                    if (percent==156 && !compact.equals(new Dimension(320,125))) throw new AssertionError(compact);
                     if (percent==150) {
                         BufferedImage actual=new BufferedImage(compact.width,compact.height,BufferedImage.TYPE_INT_RGB);
                         Graphics2D ctx=actual.createGraphics();
@@ -199,6 +201,9 @@ public final class PrefixTest {
                             || numbers.width<compact.width*0.55 || numbers.height<compact.height*0.33)
                         throw new AssertionError("Clipping at "+percent+" "+title+" "+numbers);
                 }
+                // Check original artwork coordinates independently of window zoom.
+                restored.setSize(350,120);
+                restored.doLayout();
                 Rectangle full=ink(restored.progressLabel,"-".repeat(15));
                 Rectangle last=ink(restored.progressLabel,"-");
                 Rectangle digitsBounds=ink(restored.codeField,"888 888");
