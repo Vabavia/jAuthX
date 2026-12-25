@@ -67,6 +67,8 @@ public final class PrefixTest {
                     g.dispose();
                     if (panel.getRGB(1,1)==panel.getRGB(70*scale,40*scale)) throw new AssertionError();
                 }
+                try { QrTest.run(restored,home); }
+                catch (Exception e) { throw new AssertionError(e); }
                 restored.editWindow.dispose();
             });
         } catch (Throwable error) {

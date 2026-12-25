@@ -8,6 +8,14 @@ Open Edit with your local PIN. Each row has an account name, Base32 secret, opti
 
 Export in Edit saves the rows in a password-encrypted transfer file. Choose a unique passphrase of at least 12 characters. Import skips existing names and stages the other rows in the editor. Review and save. The receiving computer keeps its own editor PIN. Keep a verified backup before migrating. The transfer uses PBKDF2-HMAC-SHA256 (600,000 iterations, 16-byte salt) and AES-256-GCM with a fresh 12-byte nonce.
 
+## Import a setup QR
+
+In Edit, choose QR file… for a screenshot, or Paste QR for a copied image or one copied image file. Ctrl+V on Windows and Command+V on macOS work in the editor, including while typing in a field. Text paste still works in fields. Check the account name and press OK. Set an optional prefix and suffix, then Save. Existing names are never silently replaced.
+
+Use a standard otpauth://totp setup QR (SHA1, six digits, 30 seconds). HOTP and Google Authenticator bulk migration codes are unsupported. Crop around the QR if detection fails. Screenshots are decoded locally in memory. The original file and clipboard are left untouched. Treat them as sensitive.
+
+The builds include ZXing Core 3.5.3 from Maven Central, licensed under [Apache 2.0](jars/ZXing-LICENSE.txt). SHA-256 of the dependency is 8d8064c1636fdaef7189dd9055c7d59950a8940a12f2293956446ec3c109fd82.
+
 ## Local data
 
 The app reads JAuth_Save and JAuth_KS from the home directory if there are no jAuthX files. New saves use JAuthX_Save and JAuthX_KS. Keep both private. The editor PIN controls the UI. It does not protect against someone copying both files. Use JAUTH_HOME to select a separate existing directory for tests. This disables Keychain.
@@ -25,4 +33,4 @@ The earlier build-native.cmd, Inno Setup project and install4j configuration are
 
 ## Test
 
-Compile tests/PrefixTest.java and JAuth/AuthenticatorGUI.java with javac --release 11 -encoding UTF-8 -cp "jars/*;." -d .build/classes on Windows. Use a colon instead of a semicolon on macOS. Create an empty temporary directory named prefix-test- followed by a unique identifier. Set both JAUTH_HOME and the JVM property user.home to that directory. Run JAuth.PrefixTest with .build/classes, jars/* and the repository root on the classpath. This Swing test requires a desktop and writes only synthetic data into the test directory.
+Compile tests/PrefixTest.java, tests/QrTest.java and JAuth/AuthenticatorGUI.java with javac --release 11 -encoding UTF-8 -cp "jars/*;." -d .build/classes on Windows. Use a colon instead of a semicolon on macOS. Create an empty temporary directory named prefix-test- followed by a unique identifier. Set both JAUTH_HOME and the JVM property user.home to that directory. Run JAuth.PrefixTest with .build/classes, jars/* and the repository root on the classpath. This Swing test requires a desktop and writes only synthetic data into the test directory.

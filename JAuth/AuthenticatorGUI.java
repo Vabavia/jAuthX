@@ -44,6 +44,7 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
     final Map<String,String> suffixes = new LinkedHashMap<>();
     boolean useKeychain;
     final VaultUI vault = new VaultUI(this);
+    final QrImport qr = new QrImport(this);
     private static File marker() { return new File(getStorageDirectory(), ".jauthx-keychain"); }
 
     public JLabel codeField = new JLabel("--- ---");
@@ -260,10 +261,10 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
      * rows (usually this.extraTableRows + this.providerSecrets.size())
      */
     public void resizeEditWindow(int rows) {
-        editWindow.setMaximumSize(new Dimension(700, Math.min(640, 50 * (rows + 1) + 60)));
-        editWindow.setMinimumSize(new Dimension(700, Math.min(640, 50 * (rows + 1) + 60)));
-        editWindow.setPreferredSize(new Dimension(700, Math.min(640, 50 * (rows + 1) + 60)));
-        editWindow.setSize(700, Math.min(640, 50 * (rows + 1) + 60));
+        editWindow.setMaximumSize(new Dimension(820, Math.min(640, 50 * (rows + 1) + 60)));
+        editWindow.setMinimumSize(new Dimension(820, Math.min(640, 50 * (rows + 1) + 60)));
+        editWindow.setPreferredSize(new Dimension(820, Math.min(640, 50 * (rows + 1) + 60)));
+        editWindow.setSize(820, Math.min(640, 50 * (rows + 1) + 60));
     }
 
     /*
@@ -277,11 +278,12 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
             JTextField field = new JTextField();
             if (col == 0) {
                 DefaultStyledDocument doc = new DefaultStyledDocument();
-                doc.setDocumentFilter(new DocumentSizeFilter(23));
+                doc.setDocumentFilter(new DocumentSizeFilter(256));
                 field.setDocument(doc);
             }
             field.getDocument().putProperty(Document.TitleProperty, names[col]);
             field.setText(values[col]);
+            qr.bind(field);
             field.addKeyListener(new MyKeyListener(this));
             field.addFocusListener(this);
             GridBagConstraints constraints = getEditPanelComponentConstraints();
@@ -392,13 +394,13 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
     public void addButtonPanel() {
         //Setup the button panel
         this.buttonPanel = new JPanel();
-        this.buttonPanel.setLayout(new FlowLayout(FlowLayout.CENTER));
+        this.buttonPanel.setLayout(new FlowLayout(FlowLayout.CENTER, 3, 3));
 
         this.buttonPanel.add(this.addButton);
         this.addButton.addMouseListener(this);
         this.buttonPanel.add(this.minusButton);
         this.minusButton.addMouseListener(this);
-        this.buttonPanel.add(this.saveButton); vault.controls(buttonPanel);
+        this.buttonPanel.add(this.saveButton); vault.controls(buttonPanel); qr.controls(buttonPanel);
         this.saveButton.addKeyListener(new MyKeyListener(this));
         this.table.addKeyListener(new MyKeyListener(this));
         this.minusButton.addKeyListener(new MyKeyListener(this));

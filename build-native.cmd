@@ -22,8 +22,9 @@ if not exist ".build\classes" mkdir ".build\classes"
 "%NIK_HOME%\bin\javac.exe" --release 11 -encoding UTF-8 -cp "jars/*;." -d .build\classes JAuth\AuthenticatorGUI.java || exit /b 1
 pushd .build\classes || exit /b 1
 "%NIK_HOME%\bin\jar.exe" xf "..\..\jars\forms-1.1.0.jar" com || exit /b 1
+"%NIK_HOME%\bin\jar.exe" xf "..\..\jars\zxing-core-3.5.3.jar" com || exit /b 1
 popd
-"%NIK_HOME%\bin\jar.exe" cfm JAuth.jar manifest -C .build\classes JAuth -C .build\classes com JAuth/fonts JAuth/logo || exit /b 1
+"%NIK_HOME%\bin\jar.exe" cfm JAuth.jar manifest -C .build\classes JAuth -C .build\classes com JAuth/fonts JAuth/logo jars/ZXing-LICENSE.txt || exit /b 1
 
 rc.exe /nologo /fo "%PROJECT%.build\JAuth.res" "%PROJECT%JAuth.rc" || exit /b 1
 
