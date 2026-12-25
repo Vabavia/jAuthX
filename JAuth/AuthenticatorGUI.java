@@ -753,7 +753,7 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
             item.setFont(label);
         closeLabel.setFont(label.deriveFont((float)px(18)));
         nextButton.setFont(closeLabel.getFont());
-        Font digits = codeFont(px(44));
+        Font digits = font.deriveFont((float)px(50));
         while (codeField.getFontMetrics(digits).stringWidth("888 888") > px(260)-px(75)-px(6))
             digits = digits.deriveFont(digits.getSize2D()-1f);
         codeField.setFont(digits);
@@ -1181,7 +1181,9 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
 
             // secret = (String)Variables.getInstallerVariable("secret");
 
-            font = codeFont(44);
+            try (InputStream lcd = AuthenticatorGUI.class.getResourceAsStream("fonts/digital.ttf")) {
+                font = Font.createFont(Font.TRUETYPE_FONT, lcd);
+            }
             image = ImageIO.read(imagestream);
             icon = ImageIO.read(iconstream);
 
