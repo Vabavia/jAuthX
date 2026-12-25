@@ -23,9 +23,9 @@ import java.util.regex.Pattern;
 
 public final class AuthenticatorGUI extends JPanel implements FocusListener, ActionListener, MouseListener, MouseMotionListener {
     // Swing applies the display scale separately on each monitor.
-    // The minimum compact size is also the base size for manual zoom.
-    private static final int BASE_WIDTH = 205, BASE_HEIGHT = 80;
     private static final int ART_WIDTH = 350, ART_HEIGHT = 120;
+    private static final int BASE_HEIGHT = 80;
+    private static final double ASPECT = (double)ART_WIDTH / ART_HEIGHT;
     private static final Color BEZEL_TEXT = new Color(150,150,150);
     private static final Color BEZEL_HOVER = new Color(180,180,180);
     private int zoom = 100;
@@ -756,7 +756,8 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
             @Override public void mouseDragged(MouseEvent e) {
                 if (!active) return;
                 int dx = e.getXOnScreen()-startX, dy = e.getYOnScreen()-startY;
-                int delta = Math.abs(dx)>=Math.abs(dy) ? (int)Math.round(dx*100.0/BASE_WIDTH) : (int)Math.round(dy*100.0/BASE_HEIGHT);
+                double change = Math.abs(dx)>=Math.abs(dy) ? dx/ASPECT : dy;
+                int delta = (int)Math.round(change*100.0/BASE_HEIGHT);
                 setZoom(initial+delta,false);
             }
             @Override public void mouseReleased(MouseEvent e) {
@@ -802,17 +803,24 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
         return face.getFamily().equalsIgnoreCase(family) ? face : new Font(Font.MONOSPACED,Font.BOLD,size);
     }
 
+    private static Dimension compactSize(int height) {
+        // Derive width from the final height so rounding the minimum never changes the artwork ratio.
+        return new Dimension((int)Math.round(height*ASPECT),height);
+    }
+
     void setZoom(int percent, boolean persist) {
         zoom = Math.max(100,Math.min(200,percent));
-        setMinimumSize(new Dimension(BASE_WIDTH,BASE_HEIGHT));
-        setPreferredSize(new Dimension(px(BASE_WIDTH),px(BASE_HEIGHT)));
-        Font label = new Font("Monospace", Font.BOLD, 16).deriveFont(10f*zoom/100f);
+        int height = px(BASE_HEIGHT);
+        setMinimumSize(compactSize(BASE_HEIGHT));
+        setPreferredSize(compactSize(height));
+        float scale = (float)height/ART_HEIGHT;
+        Font label = new Font("Monospace", Font.BOLD, 16).deriveFont(16f*scale);
         for (JLabel item : new JLabel[]{nameButton,editButton,all,closeLabel,nextButton})
             item.setFont(label);
-        codeField.setFont(font.deriveFont(32f*zoom/100f));
-        copyLabel.setFont(font.deriveFont(13f*zoom/100f));
+        codeField.setFont(font.deriveFont(64f*scale));
+        copyLabel.setFont(font.deriveFont(26f*scale));
         nextLabel.setFont(copyLabel.getFont());
-        progressLabel.setFont(font.deriveFont(20f*zoom/100f));
+        progressLabel.setFont(font.deriveFont(40f*scale));
         vault.resizeList();
         Window window = SwingUtilities.getWindowAncestor(this);
         if (window!=null) {
