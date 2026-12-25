@@ -61,7 +61,7 @@ public final class PrefixTest {
                 host.pack();
                 host.setVisible(true);
                 restored.editPasswordCheck();
-                if (restored.pass.getHeight()<36 || restored.pass.getWidth()<170)
+                if (restored.pass.getHeight()!=32 || restored.pass.getWidth()<120 || restored.pass.getFont().getSize2D()!=15.75f)
                     throw new AssertionError("Enter PIN");
                 restored.frame.dispose();
                 if (!host.getSize().equals(new Dimension(260,98))) throw new AssertionError(host.getSize());

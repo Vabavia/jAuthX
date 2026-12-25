@@ -207,21 +207,28 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
         String title = create ? "Create PIN" : "Enter PIN";
         dialog.setTitle("jAuthX");
         dialog.setResizable(false);
-        JPanel content = new JPanel(new BorderLayout(0,12));
-        content.setBorder(BorderFactory.createEmptyBorder(18,22,20,22));
+        float scale = create ? 1f : 0.75f;
+        JPanel content = new JPanel(new BorderLayout(0,Math.round(12*scale)));
+        int side = Math.round(22*scale);
+        content.setBorder(BorderFactory.createEmptyBorder(Math.round(18*scale),side,Math.round(20*scale),side));
         JLabel heading = new JLabel(title);
-        heading.setFont(heading.getFont().deriveFont(Font.BOLD,19f));
+        heading.setFont(heading.getFont().deriveFont(Font.BOLD,19f*scale));
         heading.setLabelFor(field);
         content.add(heading,BorderLayout.NORTH);
         field.setText("");
         field.setColumns(12);
-        field.setFont(field.getFont().deriveFont(21f));
-        field.setMargin(new Insets(6,8,6,8));
-        field.setPreferredSize(new Dimension(192,42));
-        JPanel row = new JPanel(new BorderLayout(10,0));
+        field.setFont(field.getFont().deriveFont(21f*scale));
+        field.setMargin(create ? new Insets(6,8,6,8) : new Insets(4,6,4,6));
+        field.setPreferredSize(new Dimension(Math.round(192*scale),Math.round(42*scale)));
+        JPanel row = new JPanel(new BorderLayout(Math.round(10*scale),0));
         row.add(field,BorderLayout.CENTER);
         JButton submit = new JButton(create ? "Create" : "Enter");
-        submit.setFont(submit.getFont().deriveFont(Font.BOLD,15f));
+        submit.setFont(submit.getFont().deriveFont(Font.BOLD,15f*scale));
+        if (!create) {
+            Insets margin = submit.getMargin();
+            submit.setMargin(new Insets(Math.round(margin.top*scale),Math.round(margin.left*scale),
+                    Math.round(margin.bottom*scale),Math.round(margin.right*scale)));
+        }
         submit.addActionListener(e -> {
             String value = new String(field.getPassword());
             if (create ? value.isBlank() : !value.equals(password)) {
