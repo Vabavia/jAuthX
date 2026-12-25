@@ -29,6 +29,21 @@ public final class PrefixTest {
         return bounds;
     }
 
+    static void checkHover(AuthenticatorGUI ui, String toggle) {
+        int count=0;
+        for (Component c : ui.getComponents()) {
+            if (c!=ui.editButton && c!=ui.nextButton &&
+                    !(c instanceof JLabel && ((JLabel)c).getText().startsWith(toggle))) continue;
+            for (int id : new int[]{java.awt.event.MouseEvent.MOUSE_ENTERED,java.awt.event.MouseEvent.MOUSE_EXITED}) {
+                c.dispatchEvent(new java.awt.event.MouseEvent(c,id,0,0,1,1,0,false));
+                int gray=id==java.awt.event.MouseEvent.MOUSE_ENTERED ? 180 : 150;
+                if (!c.getForeground().equals(new Color(gray,gray,gray))) throw new AssertionError("Hover "+toggle);
+            }
+            count++;
+        }
+        if (count!=3) throw new AssertionError("Missing controls");
+    }
+
     static AuthenticatorGUI open() {
         Font font;
         try (java.io.InputStream in = PrefixTest.class.getResourceAsStream("/JAuth/fonts/digital.ttf")) {
@@ -97,6 +112,7 @@ public final class PrefixTest {
                 restored.frame.dispose();
                 if (!host.getSize().equals(new Dimension(350,120))) throw new AssertionError(host.getSize());
                 restored.vault.toggle();
+                checkHover(restored,"Hide");
                 JScrollPane scroll=(JScrollPane)host.getContentPane().getComponent(1);
                 JPanel rows=(JPanel)scroll.getViewport().getView();
                 JButton select=(JButton)((JPanel)rows.getComponent(1)).getComponent(1);
@@ -106,6 +122,7 @@ public final class PrefixTest {
                         !restored.codeField.getText().matches("[0-9]{3} [0-9]{3}") || select.isEnabled())
                     throw new AssertionError("Select main account");
                 restored.vault.toggle();
+                checkHover(restored,"Show");
                 restored.nameButton.setText("Example");
                 restored.codeField.setText("123 456");
                 restored.progressLabel.setText("-".repeat(9));

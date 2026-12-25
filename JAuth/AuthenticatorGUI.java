@@ -26,6 +26,7 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
     // The default compact size is 350 × 120 logical pixels.
     private static final int BASE_WIDTH = 350, BASE_HEIGHT = 120;
     private static final Color BEZEL_TEXT = new Color(150,150,150);
+    private static final Color BEZEL_HOVER = new Color(180,180,180);
     private int zoom = 100;
     int px(int units) { return (int)Math.round(units * (double)zoom / 100.0); }
     private final JLabel grip = new JLabel() {
@@ -700,6 +701,12 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
         editButton.setToolTipText("Edit secrets");
         nextButton.setToolTipText("Next account");
         closeLabel.setToolTipText("Exit");
+        MouseAdapter bezelHover = new MouseAdapter() {
+            @Override public void mouseEntered(MouseEvent e) { e.getComponent().setForeground(BEZEL_HOVER); }
+            @Override public void mouseExited(MouseEvent e) { e.getComponent().setForeground(BEZEL_TEXT); }
+        };
+        for (JLabel control : new JLabel[]{editButton,all,nextButton})
+            control.addMouseListener(bezelHover);
         all.addMouseListener(new MouseAdapter() {
             public void mouseClicked(MouseEvent event) {
                 if (!SwingUtilities.isLeftMouseButton(event) || event.isPopupTrigger()) return;
@@ -850,12 +857,6 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
         if (evt.getSource() == nextLabel) {
             nextLabel.setForeground(Color.BLUE);
         }
-        if (evt.getSource() == editButton) {
-            editButton.setForeground(Color.BLUE);
-        }
-        if (evt.getSource() == nextButton) {
-            nextButton.setForeground(Color.BLUE);
-        }
         if (evt.getSource() == closeLabel) {
             closeLabel.setForeground(Color.BLUE);
         }
@@ -867,12 +868,6 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
         }
         if (evt.getSource() == nextLabel) {
             nextLabel.setForeground(codeField.getForeground());
-        }
-        if (evt.getSource() == editButton) {
-            editButton.setForeground(BEZEL_TEXT);
-        }
-        if (evt.getSource() == nextButton) {
-            nextButton.setForeground(BEZEL_TEXT);
         }
         if (evt.getSource() == closeLabel) {
             closeLabel.setForeground(BEZEL_TEXT);
