@@ -23,7 +23,7 @@ import java.util.regex.Pattern;
 
 public final class AuthenticatorGUI extends JPanel implements FocusListener, ActionListener, MouseListener, MouseMotionListener {
     // Swing applies the display scale separately on each monitor.
-    // The default compact size is 270 × 102 logical pixels.
+    // The default compact size is 270 × 100 logical pixels.
     private static final double BASE_SCALE = 1.04;
     private int zoom = 100;
     int px(int units) { return (int)Math.round(units * BASE_SCALE * zoom / 100.0); }
@@ -700,7 +700,7 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
             @Override public void mouseDragged(MouseEvent e) {
                 if (!active) return;
                 int dx = e.getXOnScreen()-startX, dy = e.getYOnScreen()-startY;
-                int delta = Math.abs(dx)>=Math.abs(dy) ? (int)Math.round(dx/(2.6*BASE_SCALE)) : (int)Math.round(dy/(0.98*BASE_SCALE));
+                int delta = Math.abs(dx)>=Math.abs(dy) ? (int)Math.round(dx/(2.6*BASE_SCALE)) : dy;
                 setZoom(initial+delta,false);
             }
             @Override public void mouseReleased(MouseEvent e) {
@@ -744,7 +744,7 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
 
     void setZoom(int percent, boolean persist) {
         zoom = Math.max(75,Math.min(200,percent));
-        setPreferredSize(new Dimension(px(260),px(98)));
+        setPreferredSize(new Dimension(px(260),zoom));
         Font label = UIManager.getFont("Label.font").deriveFont(Font.BOLD,(float)px(13));
         for (JLabel item : new JLabel[]{nameButton,editButton,all,copyLabel,nextLabel})
             item.setFont(label);
@@ -781,10 +781,10 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
         closeLabel.setBounds(w-px(29),0,px(26),px(23));
         codeField.setBounds(px(11),px(23),w-px(75),getHeight()-2*px(23));
         copyLabel.setBounds(w-px(66),px(25),px(54),px(24));
-        nextLabel.setBounds(w-px(66),px(49),px(54),px(24));
-        all.setBounds(px(10),px(75),px(60),px(23));
-        progressLabel.setBounds(px(70),px(75),w-px(132),px(23));
-        editButton.setBounds(w-px(54),px(75),px(34),px(23));
+        nextLabel.setBounds(w-px(66),getHeight()/2,px(54),px(24));
+        all.setBounds(px(10),getHeight()-px(23),px(60),px(23));
+        progressLabel.setBounds(px(70),getHeight()-px(23),w-px(132),px(23));
+        editButton.setBounds(w-px(54),getHeight()-px(23),px(34),px(23));
         grip.setBounds(w-18,getHeight()-18,18,18);
     }
     @Override
