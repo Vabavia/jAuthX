@@ -41,8 +41,7 @@ public class MyKeyListener implements KeyListener {
 					aGui.showEditWindow();
 				}
 			} else if (aGui.editWindow.isVisible()) {
-				aGui.save();
-				aGui.editWindow.dispose();
+				if (aGui.save()) aGui.editWindow.dispose();
 			} else if (aGui.frame.isVisible()) {
 				String passTry = new String(aGui.pass.getPassword());
 				if (passTry.equals(aGui.password)) {

@@ -1,1 +1,26 @@
-initialsecret=THIS-IS-A-DUMMY-SECRET
+IDI_ICON1 ICON "JAuth\\logo\\logo.ico"
+
+1 VERSIONINFO
+FILEVERSION 1,0,0,0
+PRODUCTVERSION 1,0,0,0
+FILEOS 0x40004
+FILETYPE 0x1
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName", "JAuth"
+            VALUE "FileDescription", "JAuth desktop authenticator"
+            VALUE "FileVersion", "1.0"
+            VALUE "InternalName", "JAuth"
+            VALUE "OriginalFilename", "JAuth.exe"
+            VALUE "ProductName", "JAuth"
+            VALUE "ProductVersion", "1.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END

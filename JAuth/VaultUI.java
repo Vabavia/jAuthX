@@ -1,0 +1,141 @@
+package JAuth;
+
+import java.awt.*;
+import java.awt.datatransfer.StringSelection;
+import java.nio.file.*;
+import java.util.*;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import javax.swing.*;
+
+final class VaultUI {
+    private final AuthenticatorGUI ui;
+    private final JPanel list = new JPanel(new GridLayout(0,1,0,3));
+    private final JScrollPane scroll = new JScrollPane(list);
+    private final Map<String,JButton> buttons = new LinkedHashMap<>();
+    private final javax.swing.Timer timer = new javax.swing.Timer(1000,e -> refresh());
+    final JCheckBox keychain = new JCheckBox("macOS Keychain");
+
+    VaultUI(AuthenticatorGUI ui) {
+        this.ui = ui;
+        keychain.setVisible(Keychain.available);
+    }
+
+    void toggle() {
+        JFrame frame = (JFrame) SwingUtilities.getWindowAncestor(ui);
+        if (scroll.getParent() != null) {
+            timer.stop();
+            frame.remove(scroll);
+            frame.setSize(frame.getWidth(),ui.getHeight());
+        } else {
+            rebuild();
+            int height = Math.min(330,Math.max(85,buttons.size()*40+10));
+            frame.add(scroll,BorderLayout.SOUTH);
+            frame.setSize(frame.getWidth(),frame.getHeight()+height);
+            timer.start();
+        }
+        frame.validate();
+        frame.repaint();
+    }
+
+    void rebuild() {
+        buttons.clear();
+        list.removeAll();
+        for (String name : ui.providerSecrets.keySet()) {
+            JButton button = new JButton();
+            button.putClientProperty("html.disable",Boolean.TRUE);
+            button.setToolTipText("Copy with prefix and suffix");
+            button.addActionListener(e -> copy(name,code(name)));
+            buttons.put(name,button);
+            list.add(button);
+        }
+        refresh();
+        list.revalidate();
+        list.repaint();
+    }
+
+    String code(String name) {
+        String secret = ui.providerSecrets.get(name);
+        if (secret == null || secret.isBlank() || secret.equals(ui.defaultSecret)) return "";
+        try {
+            Mac mac = Mac.getInstance("HmacSHA1");
+            mac.init(new SecretKeySpec(Base32String.decode(secret),"HmacSHA1"));
+            return new PasscodeGenerator(mac).generateTimeoutCode();
+        } catch (Exception e) { return ""; }
+    }
+
+    private void refresh() {
+        buttons.forEach((name,button) -> {
+            String value = code(name);
+            button.setEnabled(!value.isEmpty());
+            button.setText(name+"     "+(value.isEmpty() ? "—" : value.substring(0,3)+" "+value.substring(3)));
+        });
+    }
+
+    String formatted(String name, String value) {
+        return ui.providerPins.getOrDefault(name,"")+value+ui.suffixes.getOrDefault(name,"");
+    }
+
+    void copy(String name, String value) {
+        if (value.matches("[0-9]{6}"))
+            Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(formatted(name,value)),null);
+    }
+
+    void controls(JPanel panel) {
+        JButton export = new JButton("Export…"), restore = new JButton("Import…");
+        export.addActionListener(e -> transfer(true));
+        restore.addActionListener(e -> transfer(false));
+        panel.add(export);
+        panel.add(restore);
+        keychain.setSelected(ui.useKeychain);
+        panel.add(keychain);
+    }
+
+    private void transfer(boolean export) {
+        JFileChooser chooser = new JFileChooser();
+        if (export) chooser.setSelectedFile(new java.io.File("accounts.jauthx"));
+        if ((export ? chooser.showSaveDialog(ui.editWindow) : chooser.showOpenDialog(ui.editWindow))
+                != JFileChooser.APPROVE_OPTION) return;
+        Path path = chooser.getSelectedFile().toPath();
+        JPasswordField first = new JPasswordField(), second = new JPasswordField();
+        Object[] fields = export ? new Object[]{"New transfer password (12+ characters)",first,"Repeat password",second}
+                : new Object[]{"Transfer password",first};
+        if (JOptionPane.showConfirmDialog(ui.editWindow,fields,"Encrypted transfer",JOptionPane.OK_CANCEL_OPTION)
+                != JOptionPane.OK_OPTION) return;
+        char[] pw = first.getPassword(), again = second.getPassword();
+        try {
+            if (export) {
+                if (!Arrays.equals(pw,again)) throw new IllegalArgumentException("Passwords differ");
+                ui.fromEditor().exportTo(path,pw);
+                JOptionPane.showMessageDialog(ui.editWindow,"Encrypted export saved.");
+            } else {
+                Accounts incoming = Accounts.importFrom(path,pw);
+                Accounts current = ui.fromEditor();
+                if (incoming.entries.size()+current.entries.size()>500) throw new java.io.IOException();
+                int added = 0;
+                for (String name : incoming.entries.keySet()) {
+                    if (current.entries.containsKey(name)) continue;
+                    String[] a = incoming.entries.get(name);
+                    ui.addProviderRow(name,a[0],a[1],a[2]);
+                    added++;
+                }
+                ui.table.remove(ui.buttonPanel);
+                ui.table.add(ui.buttonPanel);
+                ui.extraTableRows += added;
+                ui.resizeEditWindow(ui.providerSecretPanels.size());
+                ui.editWindow.validate();
+                JOptionPane.showMessageDialog(ui.editWindow,added+" added for review, "+
+                    (incoming.entries.size()-added)+" duplicate names skipped. Click Save to keep changes.");
+            }
+        } catch (FileAlreadyExistsException e) {
+            JOptionPane.showMessageDialog(ui.editWindow,"Choose a new file name. Existing files are never replaced.");
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(ui.editWindow,export ? "Check names, destination and password (12+ characters)."
+                    : "Cannot import. Check the file and password.");
+        } finally {
+            Arrays.fill(pw,(char)0);
+            Arrays.fill(again,(char)0);
+            first.setText(""); second.setText("");
+        }
+    }
+}

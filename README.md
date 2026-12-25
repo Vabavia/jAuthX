@@ -1,0 +1,28 @@
+# jAuthX
+
+Desktop TOTP client derived from [Harvard JAuth](https://github.com/harvardinformatics/JAuth). See LICENSE and the original README for attribution. The historical download and installer instructions in README refer to upstream releases.
+
+## Use
+
+Open Edit with your local PIN. Each row has an account name, Base32 secret, optional prefix and optional suffix. Copy puts the prefix, six digits and suffix on the system clipboard. Clipboard history can retain this value. All expands the window to show the current codes. Click a row to copy it. Next in the compact view previews the following interval.
+
+Export in Edit saves the rows in a password-encrypted transfer file. Choose a unique passphrase of at least 12 characters. Import skips existing names and stages the other rows in the editor. Review and save. The receiving computer keeps its own editor PIN. Keep a verified backup before migrating. The transfer uses PBKDF2-HMAC-SHA256 (600,000 iterations, 16-byte salt) and AES-256-GCM with a fresh 12-byte nonce.
+
+## Local data
+
+The app reads JAuth_Save and JAuth_KS from the home directory if there are no jAuthX files. New saves use JAuthX_Save and JAuthX_KS. Keep both private. The editor PIN controls the UI. It does not protect against someone copying both files. Use JAUTH_HOME to select a separate existing directory for tests. This disables Keychain.
+
+On macOS choose macOS Keychain in Edit and save. This stores the accounts in a local generic password item and writes a .jauthx-keychain marker in the home directory. Existing files are retained. Switching into an occupied destination is refused. Use an encrypted export before changing storage. This build does not sync through iCloud.
+
+## Build from a clean checkout
+
+Use a 64-bit JDK 21 with jpackage. Each archive includes Java. Build locally on the target platform.
+
+- Windows x64 with JAVA_HOME set to the JDK folder — run build-windows.cmd. Extract dist/jAuthX-Windows-x64.zip before launching jAuthX.exe. Keep the app and runtime folders together.
+- Apple silicon with Xcode command line tools and arm64 JDK 21 — run bash build-mac.sh. Extract dist/jAuthX-mac-arm64.zip. The build is ad hoc signed for local testing. Distribution signing and notarization are separate steps.
+
+The earlier build-native.cmd, Inno Setup project and install4j configuration are retained for reference. They have not been validated with the new features. Use the two scripts above for this version.
+
+## Test
+
+Compile tests/PrefixTest.java and JAuth/AuthenticatorGUI.java with javac --release 11 -encoding UTF-8 -cp "jars/*;." -d .build/classes on Windows. Use a colon instead of a semicolon on macOS. Create an empty temporary directory named prefix-test- followed by a unique identifier. Set both JAUTH_HOME and the JVM property user.home to that directory. Run JAuth.PrefixTest with .build/classes, jars/* and the repository root on the classpath. This Swing test requires a desktop and writes only synthetic data into the test directory.
