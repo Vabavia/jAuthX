@@ -242,13 +242,10 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
         JLabel heading = new JLabel(title);
         heading.setFont(heading.getFont().deriveFont(Font.BOLD,12f*scale));
         heading.setLabelFor(field);
-        controls.add(heading,BorderLayout.NORTH);
         field.setText("");
         field.setColumns(6);
         field.setFont(field.getFont().deriveFont(13f*scale));
         field.setMargin(new Insets(0,px(3),0,px(3)));
-        JPanel row = new JPanel(new BorderLayout(px(4),0));
-        row.add(field,BorderLayout.CENTER);
         JButton submit = new JButton(create ? "Create" : "Enter");
         submit.setFont(submit.getFont().deriveFont(Font.BOLD,11f*scale));
         submit.setMargin(new Insets(0,px(4),0,px(4)));
@@ -266,8 +263,22 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
             extraTableRows = 0;
             showEditWindow();
         });
+        controls.add(heading,BorderLayout.NORTH);
+        JPanel row = new JPanel(new BorderLayout(px(4),0));
+        row.add(field,BorderLayout.CENTER);
         row.add(submit,BorderLayout.EAST);
-        controls.add(row,BorderLayout.CENTER);
+        if (create) {
+            controls.add(row,BorderLayout.CENTER);
+        } else {
+            JPanel input = new JPanel(new GridBagLayout());
+            GridBagConstraints cell = new GridBagConstraints();
+            cell.weightx = 1;
+            cell.fill = GridBagConstraints.HORIZONTAL;
+            row.setPreferredSize(new Dimension(0,Math.max(18,px(21))));
+            row.setMinimumSize(new Dimension(0,16));
+            input.add(row,cell);
+            controls.add(input,BorderLayout.CENTER);
+        }
         content.add(controls,BorderLayout.CENTER);
         JComponent mark = new JComponent() {
             @Override protected void paintComponent(Graphics graphics) {
@@ -289,7 +300,7 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
         Insets frameInsets=dialog.getInsets();
         int minimumHeight=frameInsets.top+frameInsets.bottom+heading.getPreferredSize().height+
                 Math.max(16,field.getFontMetrics(field.getFont()).getHeight()+2)+px(2)+px(1)+px(2);
-        dialog.setSize(px(205),Math.max(px(80),minimumHeight));
+        dialog.setSize(px(create ? 205 : 250),Math.max(px(80),minimumHeight));
         dialog.setLocationRelativeTo(isShowing() ? this : null);
         dialog.setVisible(true);
         field.requestFocusInWindow();

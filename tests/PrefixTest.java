@@ -118,17 +118,26 @@ public final class PrefixTest {
                 System.out.println("Java screen scale "+dpiScale+"; compact device pixels "+
                         Math.round(host.getWidth()*dpiScale)+" x "+Math.round(host.getHeight()*dpiScale));
                 restored.editPasswordCheck();
-                checkPin(restored.frame,restored.pass,205,80);
+                checkPin(restored.frame,restored.pass,250,80);
                 restored.frame.dispose();
                 restored.setZoom(150,false);
                 restored.editPasswordCheck();
-                checkPin(restored.frame,restored.pass,308,120);
+                checkPin(restored.frame,restored.pass,375,120);
+                if (restored.pass.getWidth()<180 || restored.pass.getHeight()!=32)
+                    throw new AssertionError("Enter PIN field dimensions");
+                JButton enter=restored.frame.getRootPane().getDefaultButton();
+                if (enter.getX()<=restored.pass.getX()+restored.pass.getWidth() || enter.getHeight()!=restored.pass.getHeight())
+                    throw new AssertionError("Enter button placement");
                 Container pin=restored.frame.getContentPane();
                 BufferedImage shot=new BufferedImage(pin.getWidth(),pin.getHeight(),BufferedImage.TYPE_INT_RGB);
                 Graphics2D pg=shot.createGraphics();
                 pin.printAll(pg); pg.dispose();
                 try { javax.imageio.ImageIO.write(shot,"PNG",home.resolve("pin150.png").toFile()); }
                 catch (java.io.IOException e) { throw new AssertionError(e); }
+                restored.frame.dispose();
+                restored.setZoom(156,false);
+                restored.editPasswordCheck();
+                checkPin(restored.frame,restored.pass,390,125);
                 restored.frame.dispose();
                 restored.setZoom(100,false);
                 if (!host.getSize().equals(new Dimension(175,60))) throw new AssertionError(host.getSize());
