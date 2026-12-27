@@ -185,7 +185,6 @@ final class VaultUI {
         panel.add(export);
         panel.add(restore);
         keychain.setSelected(ui.useKeychain);
-        panel.add(keychain);
     }
 
     private void transfer(boolean export) {
@@ -216,11 +215,8 @@ final class VaultUI {
                     ui.addProviderRow(name,a[0],a[1],a[2]);
                     added++;
                 }
-                ui.table.remove(ui.buttonPanel);
-                ui.table.add(ui.buttonPanel);
                 ui.extraTableRows += added;
-                ui.resizeEditWindow(ui.providerSecretPanels.size());
-                ui.editWindow.validate();
+                if (added>0) ui.refreshEditorRows();
                 JOptionPane.showMessageDialog(ui.editWindow,added+" added for review, "+
                     (incoming.entries.size()-added)+" duplicate names skipped. Click Save to keep changes.");
             }

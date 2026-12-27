@@ -28,9 +28,6 @@ final class QrImport {
         clipboard.setToolTipText("Paste screenshot (Ctrl+V or ⌘V)");
         panel.add(open);
         panel.add(clipboard);
-        for (Component button : panel.getComponents()) {
-            if (button instanceof JButton) ((JButton)button).setMargin(new Insets(3,8,3,8));
-        }
         JRootPane root=ui.editWindow.getRootPane();
         root.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(paste,"pasteQR");
         root.getActionMap().put("pasteQR",new AbstractAction() {

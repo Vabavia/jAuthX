@@ -333,15 +333,28 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
         return gbc;
     }
 
-    /*
-     * Sets the edit window size based on the number of
-     * rows (usually this.extraTableRows + this.providerSecrets.size())
-     */
-    public void resizeEditWindow(int rows) {
-        editWindow.setMaximumSize(new Dimension(820, Math.min(640, 50 * (rows + 1) + 60)));
-        editWindow.setMinimumSize(new Dimension(820, Math.min(640, 50 * (rows + 1) + 60)));
-        editWindow.setPreferredSize(new Dimension(820, Math.min(640, 50 * (rows + 1) + 60)));
-        editWindow.setSize(820, Math.min(640, 50 * (rows + 1) + 60));
+    private void sizeEditor(JScrollPane scroll) {
+        if (editWindow.getWidth() != 0) return;
+        editWindow.pack();
+        Insets frameInsets = editWindow.getInsets(), border = scroll.getInsets();
+        int sides = frameInsets.left + frameInsets.right;
+        int minimum = sides + table.getPreferredSize().width + border.left + border.right
+                + scroll.getVerticalScrollBar().getPreferredSize().width;
+        editWindow.setMinimumSize(new Dimension(minimum,240));
+        int width = Math.max(820, sides + buttonPanel.getLayout().preferredLayoutSize(buttonPanel).width);
+        int height = Math.min(640,50 * (providerSecretPanels.size() + 1) + 95);
+        editWindow.setSize(width,Math.max(240,height));
+        editWindow.setLocationRelativeTo(null);
+    }
+
+    void refreshEditorRows() {
+        table.revalidate();
+        table.repaint();
+        editWindow.validate();
+        if (!providerSecretPanels.isEmpty()) {
+            JPanel last = providerSecretPanels.get(providerSecretPanels.size()-1);
+            last.scrollRectToVisible(new Rectangle(last.getSize()));
+        }
     }
 
     /*
@@ -419,33 +432,20 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
             addProviderRow("", "", "", "");
             this.extraTableRows = 1;
         }
-        //Add table to the edit window
-        GridLayout editWindowLayout = new GridLayout(1, 1);
-        editWindow.setLayout(editWindowLayout);
-        editWindow.add(new JScrollPane(this.table));
+        // Only scroll the fields. Keep row heights stable when the window grows.
+        JPanel body = new JPanel(new BorderLayout());
+        body.add(table,BorderLayout.NORTH);
+        JScrollPane scroll = new JScrollPane(body,ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
+                ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        scroll.getVerticalScrollBar().setUnitIncrement(labelPanel.getPreferredSize().height);
+        editWindow.setLayout(new BorderLayout());
+        editWindow.add(scroll,BorderLayout.CENTER);
+        addButtonPanel();
+        sizeEditor(scroll);
 
-        //Setup the button panel at the bottom
-        this.addButtonPanel();
+        selectedPanel = null;
+        minusButton.setEnabled(false);
 
-        int rows = this.providerSecrets.size() + this.extraTableRows;
-        this.resizeEditWindow(rows);
-
-        //Prevent the removal of all boxes
-        if (this.extraTableRows + this.providerSecrets.size() < 2) {
-            this.minusButton.setEnabled(false);
-        }
-
-        Dimension dim = Toolkit.getDefaultToolkit().getScreenSize();
-        int w = frame.getSize().width;
-        int h = frame.getSize().height;
-        int x = (dim.width - w) / 2;
-        int y = (dim.height - h) / 2;
-
-        //If the location hasn't been set yet (ie, you're just starting up)
-        //set to the middle.  Otherwise, leave it alone
-        if (this.editWindow.getLocation().x == 0) {
-            editWindow.setLocation(x, y);
-        }
         editWindow.setVisible(true);
 
     }
@@ -454,94 +454,61 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
      * Sets up the lower button panel on the editWindow table
      */
     public void addButtonPanel() {
-        //Setup the button panel
-        this.buttonPanel = new JPanel();
-        this.buttonPanel.setLayout(new FlowLayout(FlowLayout.CENTER, 3, 3));
-
-        this.buttonPanel.add(this.addButton);
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.CENTER,3,0));
+        JPanel options = new JPanel(new FlowLayout(FlowLayout.CENTER,3,0));
+        // FlowLayout wraps its children but reports only the height of one line.
+        buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER,0,3)) {
+            @Override public Dimension getPreferredSize() {
+                Dimension size = super.getPreferredSize();
+                if (editWindow.getContentPane().getWidth()<size.width)
+                    size.height = actions.getPreferredSize().height + options.getPreferredSize().height + 9;
+                return size;
+            }
+        };
+        buttonPanel.add(actions);
+        buttonPanel.add(options);
+        actions.add(this.addButton);
         this.addButton.addMouseListener(this);
-        this.buttonPanel.add(this.minusButton);
+        actions.add(this.minusButton);
         this.minusButton.addMouseListener(this);
-        this.buttonPanel.add(this.saveButton); vault.controls(buttonPanel); qr.controls(buttonPanel);
+        JPanel confirm = new JPanel(new FlowLayout(FlowLayout.CENTER,6,4));
+        confirm.add(saveButton);
+        JButton cancel = new JButton("Cancel");
+        cancel.addActionListener(e -> editWindow.dispose());
+        confirm.add(cancel);
+        vault.controls(actions);
+        options.add(vault.keychain);
+        qr.controls(options);
+        for (JPanel group : new JPanel[]{actions,options,confirm})
+            for (Component button : group.getComponents())
+                if (button instanceof JButton) ((JButton)button).setMargin(new Insets(3,8,3,8));
         this.saveButton.addKeyListener(new MyKeyListener(this));
         this.table.addKeyListener(new MyKeyListener(this));
         this.minusButton.addKeyListener(new MyKeyListener(this));
         this.addButton.addKeyListener(new MyKeyListener(this));
         this.saveButton.addMouseListener(this);
 
-        this.table.add(this.buttonPanel);
-        this.table.getRootPane().setDefaultButton(this.saveButton);
+        JPanel footer = new JPanel(new BorderLayout());
+        footer.add(buttonPanel,BorderLayout.NORTH);
+        footer.add(confirm,BorderLayout.SOUTH);
+        editWindow.add(footer,BorderLayout.SOUTH);
+        editWindow.getRootPane().setDefaultButton(saveButton);
 
     }
 
-    /**
-     * Increments the extraTableRows value,
-     * removes the button panel, adds the row, and replaces the button panel
-     */
     public void addRow() {
         this.extraTableRows++;
-
-        //Remove the button panel
-        this.table.remove(this.buttonPanel);
-
         addProviderRow("", "", "", "");
-        //Setup the button panel at the bottom
-        this.table.add(this.buttonPanel);
-
-        //Resize and display the edit window
-        int rows = this.providerSecrets.size() + this.extraTableRows;
-        this.resizeEditWindow(rows);
-        this.editWindow.repaint();
-
+        refreshEditorRows();
     }
 
-    /**
-     * Remove the selected panel, and, if it has a provider / secret
-     * remove those from the list
-     */
+    // Delete only the draft row. The live accounts change on successful Save.
     public void deleteRow() {
-        //Don't delete if there is no selected panel
-        if (this.selectedPanel == null) {
-            return;
-        }
-
-        //Don't delete if there is only one row left
-        if (this.extraTableRows + this.providerSecrets.size() == 1) {
-            return;
-        }
-
-        // Remove the provider / secret
-        // by looking for the provider titled JTextField
-        // If a valid provider is not found, the extra rows is decremented
-        boolean isEmpty = true;
-        for (Component c : this.selectedPanel.getComponents()) {
-            if (c instanceof JTextField) {
-                JTextField textField = (JTextField) c;
-                if (textField.getDocument().getProperty(Document.TitleProperty).equals("provider")) {
-                    String provider = textField.getText().trim();
-                    if (!provider.equals("") && this.providerSecrets.containsKey(provider)) {
-
-                        //If it's the current provider, going to have to update
-                        if (provider.equals(this.currentProvider)) {
-                            this.updateName(1);
-                        }
-                        this.providerPins.remove(provider);
-                        this.providerSecrets.remove(provider, this.providerSecrets.get(provider));
-                        isEmpty = false;
-
-                    }
-                }
-            }
-        }
-
-        if (isEmpty) {
-            this.extraTableRows--;
-        }
-
-        this.table.remove(this.selectedPanel);
-        this.providerSecretPanels.remove(this.selectedPanel);
-        this.resizeEditWindow(this.extraTableRows + this.providerSecrets.size());
-        this.editWindow.repaint();
+        if (selectedPanel==null || providerSecretPanels.size()<=1) return;
+        table.remove(selectedPanel);
+        providerSecretPanels.remove(selectedPanel);
+        table.revalidate();
+        table.repaint();
         this.selectedPanel = null;
     }
 
@@ -991,7 +958,7 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
     public void focusGained(FocusEvent e) {
         JPanel panel = (JPanel) e.getComponent().getParent();
         panel.setBackground(this.focusBackgroundColor);
-        this.minusButton.setEnabled(true);
+        this.minusButton.setEnabled(providerSecretPanels.size()>1);
         this.selectedPanel = panel;
     }
 
