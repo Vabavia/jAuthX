@@ -1,5 +1,6 @@
 #import <Foundation/Foundation.h>
 #import <Security/Security.h>
+#import <LocalAuthentication/LocalAuthentication.h>
 #include <jni.h>
 
 static NSDictionary *query(void) {
@@ -10,6 +11,28 @@ static NSDictionary *query(void) {
 }
 static void fail(JNIEnv *env) {
     (*env)->ThrowNew(env, (*env)->FindClass(env,"java/io/IOException"), "Keychain operation failed");
+}
+
+// Called only on a SwingWorker thread. Never reuse a previous editor authorization.
+JNIEXPORT jboolean JNICALL Java_JAuth_Keychain_authorizeEditor(JNIEnv *env, jclass cls) {
+    @autoreleasepool {
+        LAContext *context = [[LAContext alloc] init];
+        if (![context canEvaluatePolicy:LAPolicyDeviceOwnerAuthentication error:NULL]) {
+            fail(env);
+            return JNI_FALSE;
+        }
+        dispatch_semaphore_t finished = dispatch_semaphore_create(0);
+        __block BOOL granted = NO;
+        [context evaluatePolicy:LAPolicyDeviceOwnerAuthentication
+                localizedReason:@"Unlock the jAuthX account editor"
+                          reply:^(BOOL success, NSError *error) {
+            granted = success;
+            dispatch_semaphore_signal(finished);
+        }];
+        long timedOut = dispatch_semaphore_wait(finished, dispatch_time(DISPATCH_TIME_NOW, 120 * NSEC_PER_SEC));
+        [context invalidate];
+        return !timedOut && granted ? JNI_TRUE : JNI_FALSE;
+    }
 }
 JNIEXPORT jbyteArray JNICALL Java_JAuth_Keychain_readItem(JNIEnv *env, jclass cls) {
     @autoreleasepool {
@@ -39,6 +62,8 @@ JNIEXPORT void JNICALL Java_JAuth_Keychain_writeItem(JNIEnv *env, jclass cls, jb
         } else {
             status = SecItemUpdate((__bridge CFDictionaryRef)query(),(__bridge CFDictionaryRef)changes);
         }
-        if (status != errSecSuccess) fail(env);
+        if (create && status == errSecDuplicateItem) {
+            (*env)->ThrowNew(env, (*env)->FindClass(env,"java/nio/file/FileAlreadyExistsException"), "Keychain item");
+        } else if (status != errSecSuccess) fail(env);
     }
 }

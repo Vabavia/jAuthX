@@ -14,6 +14,9 @@ import java.awt.*;
 import java.awt.datatransfer.StringSelection;
 import java.awt.event.*;
 import java.io.*;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
 import java.security.KeyStore;
 import java.security.KeyStore.PasswordProtection;
 import java.util.ArrayList;
@@ -125,7 +128,7 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
 
     public String secret;
     public String password = "";
-    public boolean checkPass;
+    private boolean authorizingEditor;
     public int rows;
 
     public ArrayList<String> secrets = new ArrayList<String>(0);
@@ -177,7 +180,7 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
             this.currentProvider = this.providerSecrets.keySet().toArray(new String[this.providerSecrets.size()])[0];
 
             this.setSecret(this.providerSecrets.get(this.currentProvider));
-            if (this.password.isEmpty()) {
+            if (!useKeychain && this.password.isEmpty()) {
                 this.setPassword();
             }
             this.font = font;
@@ -389,7 +392,7 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
         providerSecretPanels.add(panel);
     }
 
-    public void showEditWindow() {
+    void showEditWindow() {
 
         //rows = this.providerSecrets.size() + 1;
         //this.rows = this.providerSecrets.size() + 1;
@@ -546,17 +549,20 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
             if (data.entries.isEmpty()) throw new IOException();
             byte[] bytes = data.encode(password);
             boolean target = vault.keychain.isSelected();
-            if (target != useKeychain && JOptionPane.showConfirmDialog(editWindow,
-                "Switch storage? The old copy will remain. Existing destination data will not be replaced.",
+            String prompt = target
+                ? "Use macOS authentication for Edit? Existing local files will remain on disk."
+                : "Switch to the app PIN for Edit? The Keychain copy will remain.\n"
+                  + "Existing files will be backed up in your home folder.\n"
+                  + "The PIN does not encrypt the local files.";
+            if (target != useKeychain && JOptionPane.showConfirmDialog(editWindow, prompt,
                 "Storage", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return false;
             if (target) {
                 Keychain.save(bytes,!useKeychain);
                 if (!useKeychain) java.nio.file.Files.createFile(marker().toPath());
+            } else if (useKeychain) {
+                switchToFiles(bytes);
             } else {
-                if (useKeychain && (new File(getStorageDirectory(),"JAuthX_Save").exists()
-                        || new File(getKeyStoreFileName()).exists())) throw new IOException();
                 writeFile(bytes);
-                if (useKeychain) java.nio.file.Files.delete(marker().toPath());
             }
             useKeychain = target;
             applyAccounts(data);
@@ -617,7 +623,30 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
     }
 
     public void editPasswordCheck() {
-        if (!editWindow.isVisible() && !frame.isVisible()) showPin(frame,pass,false);
+        if (authorizingEditor || editWindow.isVisible() || frame.isVisible() || firstFrame.isVisible()) return;
+        if (!useKeychain) {
+            showPin(frame,pass,false);
+            return;
+        }
+        authorizingEditor = true;
+        new SwingWorker<Boolean,Void>() {
+            @Override protected Boolean doInBackground() throws IOException {
+                return Keychain.authorizeEditor();
+            }
+            @Override protected void done() {
+                try {
+                    if (get() && useKeychain && isShowing()) showEditWindow();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                } catch (java.util.concurrent.ExecutionException e) {
+                    JOptionPane.showMessageDialog(AuthenticatorGUI.this,
+                            "macOS authentication is unavailable. The editor remains locked.",
+                            "jAuthX",JOptionPane.ERROR_MESSAGE);
+                } finally {
+                    authorizingEditor = false;
+                }
+            }
+        }.execute();
     }
 
     public void editPasswordCheck2() { editPasswordCheck(); }
@@ -914,11 +943,7 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
             refreshDisplay();
 
         } else if (evt.getSource() == editButton && !firstFrame.isVisible()) {
-            // allows access to secrets/providers lists if password is entered
             editPasswordCheck();
-            if (checkPass) {
-                checkPass = false;
-            }
         } else if (evt.getSource() == nextButton) {
             // cycles through providers
             updateName(1);
@@ -1107,10 +1132,28 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
         return keyStore;
     }
 
-    /*
-     * Encrypt the current accounts
-     * and stores it in the save file.
-     */
+    // Keep Keychain active until the new pair has been read back successfully.
+    void switchToFiles(byte[] bytes) throws Exception {
+        Path home = getStorageDirectory().toPath();
+        Path key = home.resolve("JAuthX_KS"), save = home.resolve("JAuthX_Save");
+        if (!useKeychain || !Files.isRegularFile(marker().toPath(),LinkOption.NOFOLLOW_LINKS)
+                || password.isBlank()) throw new IOException("Cannot switch storage");
+        for (Path p : new Path[]{key,save})
+            if (!Files.notExists(p,LinkOption.NOFOLLOW_LINKS) && !Files.isRegularFile(p,LinkOption.NOFOLLOW_LINKS))
+                throw new IOException("Invalid file destination");
+        if (Files.exists(key) || Files.exists(save)) {
+            Path backup = Files.createTempDirectory(home,".jauthx-backup-");
+            for (Path p : new Path[]{key,save})
+                if (Files.exists(p)) Files.move(p,backup.resolve(p.getFileName()));
+        }
+        writeFile(bytes);
+        byte[] stored = readFile(key.toFile(),save.toFile(),false);
+        try {
+            if (!java.util.Arrays.equals(bytes,stored)) throw new IOException("File verification failed");
+        } finally { java.util.Arrays.fill(stored,(byte)0); }
+        Files.delete(marker().toPath());
+    }
+
     private void writeFile(byte[] bytes) throws Exception {
         File key = new File(getKeyStoreFileName());
         File save = new File(getStorageDirectory(),"JAuthX_Save");
@@ -1122,7 +1165,11 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
             if (save.exists()) throw new IOException();
             secret = KeyGenerator.getInstance("AES").generateKey();
             ks.setEntry("MySecretKey",new KeyStore.SecretKeyEntry(secret),keyPassword);
-            try (OutputStream out = new FileOutputStream(key)) { ks.store(out,"javaci123".toCharArray()); }
+            Path tempKey = Files.createTempFile(key.toPath().getParent(),"jax-key-", ".tmp");
+            try {
+                try (OutputStream out = Files.newOutputStream(tempKey)) { ks.store(out,"javaci123".toCharArray()); }
+                Files.move(tempKey,key.toPath());
+            } finally { Files.deleteIfExists(tempKey); }
         }
         byte[] nonce = new byte[12];
         new java.security.SecureRandom().nextBytes(nonce);
@@ -1159,12 +1206,10 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
             } catch (Exception e) { throw new IllegalStateException("Cannot open macOS Keychain.", e); }
         }
         File save = new File(getStorageDirectory(), "JAuthX_Save");
-        String ksFile = getKeyStoreFileName();
-        File keyStoreFile = new File(ksFile);
+        File keyStoreFile = new File(getKeyStoreFileName());
         if (java.nio.file.Files.notExists(save.toPath()) && java.nio.file.Files.notExists(keyStoreFile.toPath())) {
             save = new File(getStorageDirectory(),"JAuth_Save");
             keyStoreFile = new File(getStorageDirectory(),"JAuth_KS");
-            ksFile = keyStoreFile.getAbsolutePath();
         }
         if (java.nio.file.Files.notExists(save.toPath()) && java.nio.file.Files.notExists(keyStoreFile.toPath())) {
             this.password = "";
@@ -1172,29 +1217,27 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
             return;
         }
         try {
-            if (!keyStoreFile.isFile()) throw new IOException("Missing JAuth_KS");
-            byte[] s = java.nio.file.Files.readAllBytes(save.toPath());
-            KeyStore keyStore = createKeyStore(ksFile, "javaci123");
-            KeyStore.Entry entry = keyStore.getEntry(keyStore.aliases().nextElement(), keyPassword);
-            SecretKey myDesKey = ((KeyStore.SecretKeyEntry) entry).getSecretKey();
-
-            if (s.length >= 32 && java.nio.ByteBuffer.wrap(s).getInt()==0x4a415832) {
-                decodeAccounts(fileCipher(myDesKey,java.util.Arrays.copyOfRange(s,4,16),
-                        Cipher.DECRYPT_MODE).doFinal(s,16,s.length-16));
-                return;
-            }
-            Cipher desCipher;
-            desCipher = Cipher.getInstance("DESede/CBC/PKCS5Padding");
-
-            desCipher.init(Cipher.DECRYPT_MODE, myDesKey, new IvParameterSpec(iv));
-            byte[] textDecrypted = desCipher.doFinal(s);
-
-            String toSave = new String(textDecrypted);
-            arrayFill(toSave);
-
+            byte[] bytes = readFile(keyStoreFile,save,true);
+            if (bytes!=null) decodeAccounts(bytes);
         } catch (Exception e) {
             throw new IllegalStateException("Cannot open saved accounts. Check the matching keystore. No files were changed.", e);
         }
+    }
+
+    private byte[] readFile(File keyStoreFile, File save, boolean allowLegacy) throws Exception {
+        if (!keyStoreFile.isFile()) throw new IOException("Missing JAuth_KS");
+        byte[] s = Files.readAllBytes(save.toPath());
+        KeyStore keyStore = createKeyStore(keyStoreFile.getAbsolutePath(), "javaci123");
+        KeyStore.Entry entry = keyStore.getEntry(keyStore.aliases().nextElement(), keyPassword);
+        SecretKey key = ((KeyStore.SecretKeyEntry) entry).getSecretKey();
+        if (s.length >= 32 && java.nio.ByteBuffer.wrap(s).getInt()==0x4a415832)
+            return fileCipher(key,java.util.Arrays.copyOfRange(s,4,16),
+                    Cipher.DECRYPT_MODE).doFinal(s,16,s.length-16);
+        if (!allowLegacy) throw new IOException("Unexpected file format");
+        Cipher legacy = Cipher.getInstance("DESede/CBC/PKCS5Padding");
+        legacy.init(Cipher.DECRYPT_MODE,key,new IvParameterSpec(iv));
+        arrayFill(new String(legacy.doFinal(s)));
+        return null;
     }
 
     public static void main(String[] args) {

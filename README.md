@@ -4,7 +4,7 @@ Desktop TOTP client derived from [Harvard JAuth](https://github.com/harvardinfor
 
 ## Use
 
-Open Edit with your local PIN. Each row has an account name, Base32 secret, optional prefix and optional suffix. Copy puts the prefix, six digits and suffix on the system clipboard. Clipboard history can retain this value. Show expands the window to show the current codes. The account name and code each occupy half of the copy button. Click either half to copy. Click ↑ to display that account in the main window without copying. A check mark identifies the selected account. Next in the compact view previews the following interval.
+Open Edit with the app PIN in file mode or authenticate with macOS in Keychain mode. Each row has an account name, Base32 secret, optional prefix and optional suffix. Copy puts the prefix, six digits and suffix on the system clipboard. Clipboard history can retain this value. Show expands the window to show the current codes. The account name and code each occupy half of the copy button. Click either half to copy. Click ↑ to display that account in the main window without copying. A check mark identifies the selected account. Next in the compact view previews the following interval.
 
 Export in Edit saves the rows in a password-encrypted transfer file. Choose a unique passphrase of at least 12 characters. Import skips existing names and stages the other rows in the editor. Review and save. The receiving computer keeps its own editor PIN. Keep a verified backup before migrating. The transfer uses PBKDF2-HMAC-SHA256 (600,000 iterations, 16-byte salt) and AES-256-GCM with a fresh 12-byte nonce.
 
@@ -24,7 +24,9 @@ The builds include ZXing Core 3.5.3 from Maven Central, licensed under [Apache 2
 
 The app reads JAuth_Save and JAuth_KS from the home directory if there are no jAuthX files. New saves use JAuthX_Save and JAuthX_KS. Keep both private. The editor PIN controls the UI. It does not protect against someone copying both files. Use JAUTH_HOME to select a separate existing directory for tests. This disables Keychain.
 
-On macOS choose macOS Keychain in Edit and save. This stores the accounts in a local generic password item and writes a .jauthx-keychain marker in the home directory. Existing files are retained. Switching into an occupied destination is refused. Use an encrypted export before changing storage. This build does not sync through iCloud.
+On macOS choose macOS Keychain in Edit and save. This stores the accounts in a local generic password item and writes a .jauthx-keychain marker in the home directory. Each time you open Edit, macOS requests device owner authentication. Cancelling keeps Edit closed. The main display still loads codes at startup. This build does not sync through iCloud.
+
+Switching to Keychain leaves existing files on disk. Uncheck macOS Keychain and save to return to the app PIN. The app moves previous jAuthX files to a private .jauthx-backup-* folder in your home directory and verifies the new pair before switching. The Keychain item remains. You can reuse an identical item, but a different existing item will not be overwritten. Keep an encrypted export before switching.
 
 ## Build from a clean checkout
 

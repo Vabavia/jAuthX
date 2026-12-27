@@ -19,6 +19,7 @@ final class Keychain {
     }
 
     private static native byte[] readItem() throws IOException;
+    static native boolean authorizeEditor() throws IOException;
     private static native void writeItem(byte[] bytes, boolean create) throws IOException;
 
     static byte[] load() throws IOException {
@@ -28,7 +29,13 @@ final class Keychain {
 
     static void save(byte[] data, boolean create) throws IOException {
         if (!available) throw new IOException("Keychain unavailable");
-        writeItem(data,create);
+        try {
+            writeItem(data,create);
+        } catch (FileAlreadyExistsException existing) {
+            // A switch back can reuse the retained record, but cannot overwrite it.
+            if (!create || !Arrays.equals(data,load())) throw existing;
+            return;
+        }
         if (!Arrays.equals(data,load())) throw new IOException("Keychain verification failed");
     }
 }
