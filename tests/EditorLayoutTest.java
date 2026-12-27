@@ -16,6 +16,10 @@ public final class EditorLayoutTest {
                 || viewport.getViewSize().width != viewport.getExtentSize().width)
             throw new AssertionError("Editor width: "+frame.getSize()+" "+viewport.getViewSize());
         JPanel header = (JPanel)ui.table.getComponent(0);
+        if (!ui.replacementPin.isShowing() || !ui.repeatPin.isShowing()
+                || ui.repeatPin.getVisibleRect().width!=ui.repeatPin.getWidth()
+                || ui.repeatPin.getVisibleRect().height!=ui.repeatPin.getHeight())
+            throw new AssertionError("Clipped PIN fields");
         JPanel confirm = (JPanel)ui.saveButton.getParent();
         JButton cancel = (JButton)confirm.getComponent(1);
         int right = confirm.getWidth()-cancel.getX()-cancel.getWidth();
@@ -52,6 +56,7 @@ public final class EditorLayoutTest {
             SwingUtilities.invokeAndWait(() -> {
                 ui = PrefixTest.open();
                 ui.vault.keychain.setVisible(true);
+                ui.changePin.doClick(0);
                 for (int i=1;i<7;i++) ui.addRow();
                 for (Component field : ui.providerSecretPanels.get(1).getComponents())
                     ((JTextField)field).setText("W".repeat(200));

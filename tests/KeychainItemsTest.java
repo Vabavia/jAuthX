@@ -64,6 +64,11 @@ public final class KeychainItemsTest {
             verify(!new String(db.read(META,INDEX),StandardCharsets.ISO_8859_1).contains(seed));
             verify(Arrays.equals(original,new KeychainItems(db).load()));
             items.save(original,true);
+            byte[] pinOnly=old.encode("different-pin");
+            items.save(pinOnly,true);
+            verify(Arrays.equals(pinOnly,items.load()));
+            verify(Arrays.equals(seed.getBytes(StandardCharsets.UTF_8),db.read(SERVICE,name)));
+            items.save(original,true);
             Accounts changed=new Accounts();
             changed.add(name,"BBBBBBBBBBBBBBBB","after","new");
             changed.add("Renamed","AAAAAAAAAAAAAAAA","","");

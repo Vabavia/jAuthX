@@ -89,7 +89,13 @@ final class KeychainItems {
         byte[] index=store.read(META,INDEX);
         if (switching) {
             byte[] existing=index==null ? store.read(META,OLD) : assemble(index);
-            if (existing!=null && !Arrays.equals(bytes,existing)) throw new IOException("Different Keychain data");
+            if (existing!=null && !Arrays.equals(bytes,existing)) {
+                RecordSet previous=new RecordSet(existing), incoming=new RecordSet(bytes);
+                // A file-mode PIN change must not conflict with otherwise identical accounts.
+                if (!Arrays.equals(previous.data.encode(""),incoming.data.encode("")))
+                    throw new IOException("Different Keychain data");
+                if (index!=null) put(META,INDEX,incoming.index(),false);
+            }
             if (index==null) install(bytes);
         } else {
             if (index==null || lastRead==null || !Arrays.equals(lastRead,assemble(index)))

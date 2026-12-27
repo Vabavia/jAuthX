@@ -42,7 +42,43 @@ public final class StorageModeTest {
         restored.pass.setText(ui.password);
         restored.frame.getRootPane().getDefaultButton().doClick(0);
         if (!restored.editWindow.isShowing()) throw new AssertionError("Correct PIN rejected");
+        restored.changePin.doClick(0);
+        try { restored.pinForSave(); throw new AssertionError("Blank PIN accepted"); }
+        catch (IllegalArgumentException expected) {}
+        restored.replacementPin.setText("0017");
+        restored.repeatPin.setText("0018");
+        try { restored.pinForSave(); throw new AssertionError("Mismatched PIN accepted"); }
+        catch (IllegalArgumentException expected) {}
+        restored.repeatPin.setText("0017");
+        byte[] before=Files.readAllBytes(save);
+        ((JButton)restored.saveButton.getParent().getComponent(1)).doClick(0);
+        restored.showEditWindow();
+        if (!Arrays.equals(before,Files.readAllBytes(save)) || !restored.password.equals(ui.password)
+                || restored.changePin.isSelected() || restored.replacementPin.getPassword().length!=0)
+            throw new AssertionError("Cancelled PIN change");
+        restored.vault.keychain.setSelected(true);
+        if (restored.changePin.isEnabled()) throw new AssertionError("PIN enabled for Keychain");
+        restored.vault.keychain.setSelected(false);
+        restored.changePin.doClick(0);
+        restored.replacementPin.setText("0017");
+        restored.repeatPin.setText("0017");
+        if (!restored.save() || restored.password.equals("0017") || restored.password.equals(ui.password))
+            throw new AssertionError("PIN verifier not saved");
         restored.editWindow.dispose();
+        AuthenticatorGUI reopened=PrefixTest.open();
+        if (!reopened.password.equals(restored.password) || reopened.providerSecrets.size()!=2)
+            throw new AssertionError("PIN change not persisted");
+        reopened.editWindow.dispose();
+        reopened.editPasswordCheck();
+        for (String wrong : new String[]{ui.password, "17", reopened.password}) {
+            reopened.pass.setText(wrong);
+            reopened.frame.getRootPane().getDefaultButton().doClick(0);
+            if (reopened.editWindow.isShowing()) throw new AssertionError("Incorrect PIN accepted after change");
+        }
+        reopened.pass.setText("0017");
+        reopened.frame.getRootPane().getDefaultButton().doClick(0);
+        if (!reopened.editWindow.isShowing()) throw new AssertionError("New PIN rejected");
+        reopened.editWindow.dispose();
     }
 
     public static void main(String[] args) throws Exception {

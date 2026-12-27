@@ -128,6 +128,10 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
 
     public String secret;
     public String password = "";
+    final JCheckBox changePin = new JCheckBox("Change PIN");
+    final JPasswordField replacementPin = new JPasswordField(12);
+    final JPasswordField repeatPin = new JPasswordField(12);
+    private final JPanel pinFields = new JPanel(new FlowLayout(FlowLayout.CENTER,6,3));
     private boolean authorizingEditor;
     public int rows;
 
@@ -170,6 +174,21 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
     ;
 
     public AuthenticatorGUI(Image image, Font font) {
+        pinFields.add(new JLabel("New PIN"));
+        pinFields.add(replacementPin);
+        pinFields.add(new JLabel("Repeat PIN"));
+        pinFields.add(repeatPin);
+        changePin.addItemListener(e -> {
+            pinFields.setVisible(changePin.isSelected());
+            if (changePin.isSelected()) replacementPin.requestFocusInWindow();
+            else clearPinFields();
+        });
+        vault.keychain.addItemListener(e -> updatePinControls());
+        editWindow.addComponentListener(new ComponentAdapter() {
+            @Override public void componentHidden(ComponentEvent e) {
+                if (!editWindow.isVisible()) clearPinFields();
+            }
+        });
         zoom = readZoom();
         this.saveDecrypt();
         try {
@@ -253,14 +272,19 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
         submit.setFont(submit.getFont().deriveFont(Font.BOLD,11f*scale));
         submit.setMargin(new Insets(0,px(4),0,px(4)));
         submit.addActionListener(e -> {
-            String value = new String(field.getPassword());
-            if (create ? value.isBlank() : !value.equals(password)) {
-                heading.setText(create ? "Choose a PIN" : "Incorrect PIN");
-                field.selectAll();
-                field.requestFocusInWindow();
+            char[] value = field.getPassword();
+            try {
+                if (create ? EditorPin.blank(value) : !EditorPin.matches(password,value)) {
+                    heading.setText(create ? "Choose a PIN" : "Incorrect PIN");
+                    field.selectAll();
+                    field.requestFocusInWindow();
+                    return;
+                }
+                if (create) password = EditorPin.create(value);
+            } catch (java.security.GeneralSecurityException error) {
+                heading.setText("PIN unavailable");
                 return;
-            }
-            if (create) password = value;
+            } finally { java.util.Arrays.fill(value,'\0'); }
             field.setText("");
             dialog.dispose();
             extraTableRows = 0;
@@ -453,9 +477,31 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
 
     }
 
-    /**
-     * Sets up the lower button panel on the editWindow table
-     */
+    private void clearPinFields() {
+        replacementPin.setText("");
+        repeatPin.setText("");
+    }
+
+    private void updatePinControls() {
+        changePin.setSelected(false);
+        changePin.setEnabled(!vault.keychain.isSelected());
+        pinFields.setVisible(false);
+        clearPinFields();
+    }
+
+    String pinForSave() throws java.security.GeneralSecurityException {
+        if (!changePin.isSelected() || vault.keychain.isSelected()) return password;
+        char[] first=replacementPin.getPassword(), second=repeatPin.getPassword();
+        try {
+            if (EditorPin.blank(first)) throw new IllegalArgumentException("Enter a new PIN.");
+            if (!java.util.Arrays.equals(first,second)) throw new IllegalArgumentException("PINs do not match.");
+            return EditorPin.create(first);
+        } finally {
+            java.util.Arrays.fill(first,'\0');
+            java.util.Arrays.fill(second,'\0');
+        }
+    }
+
     public void addButtonPanel() {
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.CENTER,3,0));
         JPanel options = new JPanel(new FlowLayout(FlowLayout.CENTER,3,0));
@@ -480,6 +526,8 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
         cancel.addActionListener(e -> editWindow.dispose());
         confirm.add(cancel);
         vault.controls(actions);
+        actions.add(changePin);
+        updatePinControls();
         options.add(vault.keychain);
         qr.controls(options);
         for (JPanel group : new JPanel[]{actions,options,confirm})
@@ -493,6 +541,7 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
 
         JPanel footer = new JPanel(new BorderLayout());
         footer.add(buttonPanel,BorderLayout.NORTH);
+        footer.add(pinFields,BorderLayout.CENTER);
         footer.add(confirm,BorderLayout.SOUTH);
         editWindow.add(footer,BorderLayout.SOUTH);
         editWindow.getRootPane().setDefaultButton(saveButton);
@@ -547,10 +596,18 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
         try {
             Accounts data = fromEditor();
             if (data.entries.isEmpty()) throw new IOException();
-            byte[] bytes = data.encode(password);
             boolean target = vault.keychain.isSelected();
+            String nextPin;
+            try { nextPin=pinForSave(); }
+            catch (IllegalArgumentException invalid) {
+                JOptionPane.showMessageDialog(editWindow, invalid.getMessage(),"Change PIN",JOptionPane.WARNING_MESSAGE);
+                replacementPin.requestFocusInWindow();
+                return false;
+            }
+            byte[] bytes = data.encode(nextPin);
             String prompt = target
-                ? "Use macOS authentication for Edit? Existing local files will remain on disk."
+                ? "Use macOS authentication for Edit? The current PIN will be retained for file mode.\n"
+                  + "Existing local files will remain on disk."
                 : "Switch to the app PIN for Edit? The Keychain copy will remain.\n"
                   + "Existing files will be backed up in your home folder.\n"
                   + "The PIN does not encrypt the local files.";
@@ -564,6 +621,8 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
             } else {
                 writeFile(bytes);
             }
+            password = nextPin;
+            updatePinControls();
             useKeychain = target;
             applyAccounts(data);
             currcode = null;
