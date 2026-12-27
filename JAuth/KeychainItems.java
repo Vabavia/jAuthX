@@ -1,11 +1,12 @@
 package JAuth;
 
-import java.io.*;
+import java.io.IOException;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
-import java.util.*;
+import java.util.Arrays;
+import java.util.Map;
 
-/** Generic passwords contain only the user-visible secret. The protected index
- *  preserves order, the editor PIN and affixes, without a second copy of seeds. */
+/** One local generic password. No account names or secrets in searchable metadata. */
 final class KeychainItems {
     interface Store {
         byte[] read(String service,String name) throws IOException;
@@ -14,138 +15,120 @@ final class KeychainItems {
     }
 
     static final String SERVICE="jAuthX", META="com.vabavia.jauthx";
-    static final String OLD="accounts-v1", INDEX="index-v2", PENDING="pending-v2";
+    static final String OLD="accounts-v1", INDEX="index-v2", PENDING="pending-v2", CURRENT="accounts-v3";
     private final Store store;
     private byte[] lastRead;
 
     KeychainItems(Store store) { this.store=store; }
 
-    private static final class RecordSet {
-        final Accounts data=new Accounts();
-        final String pin;
-        RecordSet(byte[] bytes) throws IOException {
-            pin=data.decode(bytes);
-            for (String name : data.entries.keySet())
-                if (name.indexOf(0)>=0) throw new IOException("Invalid Keychain account name");
-        }
-        byte[] index() throws IOException {
-            Accounts index=new Accounts();
-            data.entries.forEach((name,value) -> index.add(name,"",value[1],value[2]));
-            return index.encode(pin);
-        }
-        byte[] secret(String name) {
-            String[] row=data.entries.get(name);
-            return row==null ? null : row[0].getBytes(StandardCharsets.UTF_8);
-        }
+    private static String escape(String value) {
+        return value.replace("\\","\\\\").replace("\r","\\r").replace("\n","\\n").replace("\0","\\0");
     }
 
-    private byte[] assemble(byte[] index) throws IOException {
-        RecordSet set=new RecordSet(index);
-        for (Map.Entry<String,String[]> e : set.data.entries.entrySet()) {
-            byte[] secret=store.read(SERVICE,e.getKey());
-            if (secret==null) throw new IOException("Missing Keychain account");
-            e.getValue()[0]=new String(secret,StandardCharsets.UTF_8);
+    private static String field(String line,String label) throws IOException {
+        if (!line.startsWith(label)) throw new IOException("Invalid jAuthX field");
+        StringBuilder value=new StringBuilder();
+        for (int i=label.length();i<line.length();i++) {
+            char c=line.charAt(i);
+            if (c=='\\') {
+                if (++i==line.length()) throw new IOException("Incomplete escape");
+                switch (line.charAt(i)) {
+                    case 'r': c='\r'; break;
+                    case 'n': c='\n'; break;
+                    case '0': c='\0'; break;
+                    case '\\': c='\\'; break;
+                    default: throw new IOException("Invalid escape");
+                }
+            }
+            value.append(c);
         }
-        return set.data.encode(set.pin);
+        return value.toString();
     }
 
-    private void put(String service,String name,byte[] value,boolean create) throws IOException {
-        store.write(service,name,value,create);
-        if (!Arrays.equals(value,store.read(service,name))) throw new IOException("Keychain verification failed");
+    static byte[] readable(byte[] bytes) throws IOException {
+        Accounts accounts=new Accounts();
+        String pin=accounts.decode(bytes);
+        StringBuilder text=new StringBuilder("jAuthX/3");
+        accounts.entries.forEach((name,row) -> text.append("\n\nAccount: ").append(escape(name))
+                .append("\nSecret: ").append(escape(row[0]))
+                .append("\nPrefix: ").append(escape(row[1]))
+                .append("\nSuffix: ").append(escape(row[2])));
+        text.append("\n\nFile PIN: ").append(escape(pin));
+        return text.toString().getBytes(StandardCharsets.UTF_8);
     }
 
-    // Initial migration never replaces another item's contents. A retry can
-    // reuse identical entries left by an interruption before the index commit.
-    private void install(byte[] bytes) throws IOException {
-        RecordSet set=new RecordSet(bytes);
-        for (String name : set.data.entries.keySet()) {
-            byte[] present=store.read(SERVICE,name);
-            if (present!=null && !Arrays.equals(present,set.secret(name)))
-                throw new IOException("Existing Keychain account differs");
+    static byte[] parse(byte[] text) throws IOException {
+        String[] lines=StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(text)).toString()
+                .replace("\r\n","\n").split("\n",-1);
+        if (lines.length<8 || (lines.length-3)%5!=0 || !lines[0].equals("jAuthX/3")
+                || !lines[lines.length-2].isEmpty()) throw new IOException("Invalid jAuthX record");
+        Accounts accounts=new Accounts();
+        for (int i=1;i<lines.length-2;i+=5) {
+            if (!lines[i].isEmpty()) throw new IOException("Invalid account separator");
+            accounts.add(field(lines[i+1],"Account: "),field(lines[i+2],"Secret: "),
+                    field(lines[i+3],"Prefix: "),field(lines[i+4],"Suffix: "));
         }
-        for (String name : set.data.entries.keySet())
-            if (store.read(SERVICE,name)==null) put(SERVICE,name,set.secret(name),true);
-        byte[] index=set.index();
-        if (!Arrays.equals(assemble(index),bytes)) throw new IOException("Incomplete migration");
-        put(META,INDEX,index,true);
+        return accounts.encode(field(lines[lines.length-1],"File PIN: "));
+    }
+
+    private void commit(byte[] bytes,boolean create) throws IOException {
+        byte[] text=readable(bytes);
+        if (!Arrays.equals(parse(text),bytes)) throw new IOException("Cannot encode all accounts");
+        store.write(META,CURRENT,text,create);
+        if (!Arrays.equals(text,store.read(META,CURRENT))) throw new IOException("Keychain verification failed");
+    }
+
+    private byte[] migrate() throws IOException {
+        if (store.read(META,PENDING)!=null) throw new IOException("Unfinished v2 update");
+        byte[] index=store.read(META,INDEX);
+        byte[] legacy=store.read(META,OLD);
+        if (index==null && legacy==null) return null;
+        Accounts accounts=new Accounts();
+        byte[] bytes=legacy;
+        if (index!=null) {
+            String pin=accounts.decode(index);
+            // The retained v1 backup may predate edits to individual accounts.
+            for (Map.Entry<String,String[]> e : accounts.entries.entrySet()) {
+                String name=e.getKey();
+                byte[] secret=store.read(SERVICE,name);
+                if (secret==null) throw new IOException("Missing Keychain account");
+                e.getValue()[0]=StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(secret)).toString();
+            }
+            bytes=accounts.encode(pin);
+        }
+        commit(bytes,true);
+        // The verified single item is authoritative even if cleanup is interrupted.
+        if (index!=null) {
+            for (String name : accounts.entries.keySet()) store.remove(SERVICE,name);
+            store.remove(META,INDEX);
+        }
+        if (legacy!=null) store.remove(META,OLD);
+        return bytes;
     }
 
     synchronized byte[] load() throws IOException {
-        recover();
-        byte[] index=store.read(META,INDEX);
-        if (index==null) {
-            byte[] legacy=store.read(META,OLD);
-            if (legacy==null) throw new IOException("No Keychain records");
-            install(legacy);
-            index=store.read(META,INDEX);
-        }
-        byte[] result=assemble(index);
+        byte[] text=store.read(META,CURRENT);
+        byte[] result=text==null ? migrate() : parse(text);
+        if (result==null) throw new IOException("No Keychain records");
         lastRead=result.clone();
         return result;
     }
 
     synchronized void save(byte[] bytes,boolean switching) throws IOException {
-        recover();
-        byte[] index=store.read(META,INDEX);
+        byte[] text=store.read(META,CURRENT);
+        byte[] existing=text==null ? null : parse(text);
         if (switching) {
-            byte[] existing=index==null ? store.read(META,OLD) : assemble(index);
+            if (existing==null) existing=migrate();
             if (existing!=null && !Arrays.equals(bytes,existing)) {
-                RecordSet previous=new RecordSet(existing), incoming=new RecordSet(bytes);
-                // A file-mode PIN change must not conflict with otherwise identical accounts.
-                if (!Arrays.equals(previous.data.encode(""),incoming.data.encode("")))
-                    throw new IOException("Different Keychain data");
-                if (index!=null) put(META,INDEX,incoming.index(),false);
+                Accounts old=new Accounts(), next=new Accounts();
+                old.decode(existing);
+                next.decode(bytes);
+                if (!Arrays.equals(old.encode(""),next.encode(""))) throw new IOException("Different Keychain data");
             }
-            if (index==null) install(bytes);
-        } else {
-            if (index==null || lastRead==null || !Arrays.equals(lastRead,assemble(index)))
-                throw new IOException("Keychain changed since opening");
-            if (Arrays.equals(bytes,lastRead)) return;
-            RecordSet old=new RecordSet(lastRead), next=new RecordSet(bytes);
-            for (String name : next.data.entries.keySet())
-                if (!old.data.entries.containsKey(name) && store.read(SERVICE,name)!=null)
-                    throw new IOException("Keychain name already in use");
-            // Journal only during a multi-item update. Never put secrets on disk.
-            ByteArrayOutputStream buf=new ByteArrayOutputStream();
-            try (DataOutputStream journal=new DataOutputStream(buf)) {
-                journal.writeInt(lastRead.length);
-                journal.write(lastRead);
-                journal.write(bytes);
-            }
-            put(META,PENDING,buf.toByteArray(),true);
-            recover();
+        } else if (lastRead==null || !Arrays.equals(existing,lastRead)) {
+            throw new IOException("Keychain changed since opening");
         }
+        if (!Arrays.equals(existing,bytes)) commit(bytes,existing==null);
         lastRead=bytes.clone();
-    }
-
-    // Resume an interrupted save. Never overwrite an unrelated value.
-    private void recover() throws IOException {
-        byte[] pending=store.read(META,PENDING);
-        if (pending==null) return;
-        DataInputStream in=new DataInputStream(new ByteArrayInputStream(pending));
-        int size=in.readInt();
-        if (size<=0 || size>=in.available()) throw new IOException("Invalid Keychain journal");
-        RecordSet old=new RecordSet(in.readNBytes(size));
-        byte[] bytes=in.readAllBytes();
-        RecordSet next=new RecordSet(bytes);
-        byte[] index=store.read(META,INDEX);
-        if (!Arrays.equals(index,old.index()) && !Arrays.equals(index,next.index()))
-            throw new IOException("Unexpected Keychain index");
-        for (String name : next.data.entries.keySet()) {
-            byte[] current=store.read(SERVICE,name), wanted=next.secret(name);
-            if (Arrays.equals(current,wanted)) continue;
-            if (!Arrays.equals(current,old.secret(name))) throw new IOException("Keychain entry changed");
-            put(SERVICE,name,wanted,current==null);
-        }
-        if (!Arrays.equals(index,next.index())) put(META,INDEX,next.index(),false);
-        if (!Arrays.equals(assemble(store.read(META,INDEX)),bytes)) throw new IOException("Incomplete save");
-        for (String name : old.data.entries.keySet()) {
-            if (next.data.entries.containsKey(name)) continue;
-            byte[] current=store.read(SERVICE,name);
-            if (current==null) continue;
-            if (!Arrays.equals(current,old.secret(name))) throw new IOException("Keychain entry changed");
-            store.remove(SERVICE,name);
-        }
-        store.remove(META,PENDING);
     }
 }

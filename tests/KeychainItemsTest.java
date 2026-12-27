@@ -14,9 +14,12 @@ public final class KeychainItemsTest {
         final String prefix="jAuthX-test-"+UUID.randomUUID()+".";
         final boolean real;
         String failAt;
+        int reads,individual;
 
         TestStore(boolean real) { this.real=real; }
         public byte[] read(String service,String name) throws IOException {
+            reads++;
+            if (service.equals(SERVICE)) individual++;
             return real ? Keychain.nativeStore.read(prefix+service,name) : entries.get(List.of(service,name));
         }
         public void write(String service,String name,byte[] data,boolean create) throws IOException {
@@ -52,50 +55,50 @@ public final class KeychainItemsTest {
         old.add(name,seed,"плюс+","*");
         old.add("Other","AAAAAAAAAAAAAAAA","","");
         byte[] original=old.encode("test-pin");
+        String current=KeychainItems.CURRENT;
         try (TestStore db=new TestStore(real)) {
             KeychainItems items=new KeychainItems(db);
-            db.write(META,OLD,original,true);
-            db.failAt="Other";
+            Accounts stale=new Accounts();
+            stale.add(name,"BBBBBBBBBBBBBBBB","","");
+            db.write(META,OLD,stale.encode("stale"),true);
+            Accounts index=new Accounts();
+            old.entries.forEach((key,row) -> index.add(key,"",row[1],row[2]));
+            db.write(META,INDEX,index.encode("test-pin"),true);
             mustFail(items::load);
-            verify(db.read(META,INDEX)==null && Arrays.equals(original,db.read(META,OLD)));
+            verify(db.entries.size()==2);
+            for (Map.Entry<String,String[]> e : old.entries.entrySet())
+                db.write(SERVICE,e.getKey(),e.getValue()[0].getBytes(StandardCharsets.UTF_8),true);
+            db.failAt=current;
+            mustFail(items::load);
+            verify(db.entries.size()==4);
             db.failAt=null;
             verify(Arrays.equals(original,items.load()));
-            verify(Arrays.equals(seed.getBytes(StandardCharsets.UTF_8),db.read(SERVICE,name)));
-            verify(!new String(db.read(META,INDEX),StandardCharsets.ISO_8859_1).contains(seed));
+            verify(db.entries.size()==1);
+            String text=new String(db.read(META,current),StandardCharsets.UTF_8);
+            verify(text.startsWith("jAuthX/3") && text.contains("Account: "+name) && text.contains("Secret: "+seed));
+            db.reads=db.individual=0;
             verify(Arrays.equals(original,new KeychainItems(db).load()));
-            items.save(original,true);
-            byte[] pinOnly=old.encode("different-pin");
-            items.save(pinOnly,true);
-            verify(Arrays.equals(pinOnly,items.load()));
-            verify(Arrays.equals(seed.getBytes(StandardCharsets.UTF_8),db.read(SERVICE,name)));
-            items.save(original,true);
+            verify(db.reads==1 && db.individual==0);
+            items.save(old.encode("different-pin"),true);
             Accounts changed=new Accounts();
-            changed.add(name,"BBBBBBBBBBBBBBBB","after","new");
-            changed.add("Renamed","AAAAAAAAAAAAAAAA","","");
+            changed.add(name,"BBBBBBBBBBBBBBBB","after\\\r\n+","new\0");
             byte[] edited=changed.encode("new-pin");
             mustFail(() -> items.save(edited,true));
-            db.failAt="Renamed";
-            mustFail(() -> items.save(edited,false));
-            db.failAt=null;
-            verify(Arrays.equals(edited,new KeychainItems(db).load()));
-            verify(db.read(SERVICE,"Other")==null && db.read(META,KeychainItems.PENDING)==null);
-            verify(Arrays.equals(db.read(META,OLD),original));
-            mustFail(() -> items.save(original,false));
-            db.remove(SERVICE,name);
-            mustFail(items::load);
+            items.save(edited,false);
+            verify(Arrays.equals(edited,new KeychainItems(db).load()) && db.entries.size()==1);
         }
         try (TestStore db=new TestStore(real)) {
             KeychainItems items=new KeychainItems(db);
             db.write(META,OLD,original,true);
-            db.write(SERVICE,"Other",new byte[]{1},true);
-            mustFail(items::load);
-            verify(db.read(META,INDEX)==null && db.read(SERVICE,name)==null);
-            verify(Arrays.equals(db.read(SERVICE,"Other"),new byte[]{1}));
+            verify(Arrays.equals(original,items.load()) && db.entries.size()==1);
         }
         try (TestStore db=new TestStore(real)) {
             KeychainItems items=new KeychainItems(db);
             items.save(original,true);
-            verify(Arrays.equals(original,items.load()) && db.read(META,OLD)==null);
+            verify(Arrays.equals(original,items.load()) && db.entries.size()==1);
+            db.write(META,current,new byte[]{1},false);
+            mustFail(items::load);
+            mustFail(() -> items.save(original,false));
         }
         System.out.println("PASS");
     }
