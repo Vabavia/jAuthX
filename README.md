@@ -24,9 +24,13 @@ The builds include ZXing Core 3.5.3 from Maven Central, licensed under [Apache 2
 
 The app reads JAuth_Save and JAuth_KS from the home directory if there are no jAuthX files. New saves use JAuthX_Save and JAuthX_KS. Keep both private. The editor PIN controls the UI. It does not protect against someone copying both files. Use JAUTH_HOME to select a separate existing directory for tests. This disables Keychain.
 
-On macOS choose macOS Keychain in Edit and save. This stores the accounts in a local generic password item and writes a .jauthx-keychain marker in the home directory. Each time you open Edit, macOS requests device owner authentication. Cancelling keeps Edit closed. The main display still loads codes at startup. This build does not sync through iCloud.
+On macOS choose macOS Keychain in Edit and save. The .jauthx-keychain marker in the home directory selects this mode. Each time you open Edit, macOS requests device owner authentication. Cancelling keeps Edit closed. The main display still loads codes at startup. This build does not sync through iCloud.
 
-Switching to Keychain leaves existing files on disk. Uncheck macOS Keychain and save to return to the app PIN. The app moves previous jAuthX files to a private .jauthx-backup-* folder in your home directory and verifies the new pair before switching. The Keychain item remains. You can reuse an identical item, but a different existing item will not be overwritten. Keep an encrypted export before switching.
+In Keychain Access, select the login keychain and search for jAuthX. Each account has its own generic password under the service `jAuthX`, labelled `jAuthX — <account>`. Show Password reveals the Base32 secret, which can be used to generate future codes. Account names are visible in the item labels. The protected value of `com.vabavia.jauthx / index-v2` stores order, prefixes, suffixes and the app PIN. The PIN is chosen in Create PIN during initial setup. There is no separate Change PIN screen.
+
+The first Keychain load migrates `accounts-v1`. The app verifies every individual secret before committing the index. It retains the original as an inactive backup and never refreshes it. A missing individual entry after migration is an error. Edit accounts inside jAuthX so the index stays consistent. To migrate a retained Keychain copy while files are selected, quit the app and use `open -W /Applications/Jauth.app --args --migrate-keychain`. This does not change which store is active.
+
+Switching to Keychain leaves existing files on disk. Uncheck macOS Keychain and save to return to the app PIN. The app moves previous jAuthX files to a private .jauthx-backup-* folder in your home directory and verifies the new pair before switching. Keychain entries remain. An identical set can be reused. Switching storage will not overwrite a different set. Keep an encrypted export before switching.
 
 ## Build from a clean checkout
 

@@ -1291,6 +1291,22 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
 
             Dimension dim = Toolkit.getDefaultToolkit().getScreenSize();
             AuthenticatorGUI gui = new AuthenticatorGUI(image, font);
+            // Explicit upgrade of a retained Keychain copy while files are active.
+            // Never print account names or credentials, or change the selected mode.
+            if (args.length==1 && "--migrate-keychain".equals(args[0])) {
+                try {
+                    byte[] migrated=Keychain.load();
+                    Accounts current=new Accounts();
+                    gui.providerSecrets.forEach((name,secret) -> current.add(name,secret,
+                            gui.providerPins.getOrDefault(name,""),gui.suffixes.getOrDefault(name,"")));
+                    boolean equal=java.util.Arrays.equals(migrated,current.encode(gui.password));
+                    System.out.println("Keychain v2 verified. Active data matches: "+equal);
+                } catch (IOException | RuntimeException e) {
+                    System.err.println("Keychain migration failed. Check access and existing entries.");
+                    System.exit(1);
+                }
+                System.exit(0);
+            }
             AuthenticatorFrame jf = new AuthenticatorFrame();
 
             gui.addMouseMotionListener(jf);

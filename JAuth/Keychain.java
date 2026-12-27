@@ -2,7 +2,6 @@ package JAuth;
 
 import java.io.*;
 import java.nio.file.*;
-import java.util.Arrays;
 
 final class Keychain {
     static final boolean available;
@@ -18,24 +17,27 @@ final class Keychain {
         available = loaded;
     }
 
-    private static native byte[] readItem() throws IOException;
+    private static native byte[] readItem(String service, String account) throws IOException;
     static native boolean authorizeEditor() throws IOException;
-    private static native void writeItem(byte[] bytes, boolean create) throws IOException;
+    private static native void writeItem(String service, String account, byte[] bytes, boolean create) throws IOException;
+    private static native void deleteItem(String service, String account) throws IOException;
+
+    static final KeychainItems.Store nativeStore = new KeychainItems.Store() {
+        public byte[] read(String service,String name) throws IOException { return readItem(service,name); }
+        public void write(String service,String name,byte[] data,boolean create) throws IOException {
+            writeItem(service,name,data,create);
+        }
+        public void remove(String service,String name) throws IOException { deleteItem(service,name); }
+    };
+    private static final KeychainItems items = new KeychainItems(nativeStore);
 
     static byte[] load() throws IOException {
         if (!available) throw new IOException("Keychain unavailable");
-        return readItem();
+        return items.load();
     }
 
     static void save(byte[] data, boolean create) throws IOException {
         if (!available) throw new IOException("Keychain unavailable");
-        try {
-            writeItem(data,create);
-        } catch (FileAlreadyExistsException existing) {
-            // A switch back can reuse the retained record, but cannot overwrite it.
-            if (!create || !Arrays.equals(data,load())) throw existing;
-            return;
-        }
-        if (!Arrays.equals(data,load())) throw new IOException("Keychain verification failed");
+        items.save(data,create);
     }
 }
