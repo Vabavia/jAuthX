@@ -20,9 +20,6 @@
       "serializable": true
     },
     {
-      "type": "com.jgoodies.forms.util.DefaultUnitConverter"
-    },
-    {
       "type": "com.sun.crypto.provider.DESedeCipher",
       "methods": [
         {

@@ -1,2 +1,10 @@
 *.sh text eol=lf
 *.cmd text eol=crlf
+*.png binary
+*.ico binary
+*.icns binary
+*.jar binary
+JAuth/fonts/Digital-7.txt -text
+rust/THIRD-PARTY-NOTICES.txt -text
+makejar text eol=lf
+setpath text eol=lf

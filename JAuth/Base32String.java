@@ -1,3 +1,5 @@
+// Adapted for the JAuth desktop package from Google Authenticator code.
+// See docs/java-notices.md for attribution and Apache 2.0 terms.
 package JAuth;
 
 import java.util.HashMap;

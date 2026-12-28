@@ -1,16 +1,15 @@
-. setpath
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
 
-javac -g JAuth/AuthenticatorGUI.java
+if [ ! -f JAuth/fonts/digital.ttf ]; then
+    echo "Missing JAuth/fonts/digital.ttf. See docs/java-notices.md for font requirements." >&2
+    exit 1
+fi
 
-jar xf jars/forms-1.1.0.jar
-jar xf jars/zxing-core-3.5.3.jar
-
-echo "Main-Class: JAuth.AuthenticatorGUI" > manifest
-echo "Name: JAuth" >> manifest
-echo "Implementation-Title: JAuth" >> manifest
-echo "Implementation-Version: 1.0" >> manifest
-echo "Specification-Title: JAuth" >> manifest
-echo "Specification-Version: 1.0" >> manifest
-echo "Created-By: Michele Clamp, James Cuff, John Brunelle" >> manifest
-
-jar cmf manifest JAuth.jar JAuth/*.class JAuth/fonts/*.ttf JAuth/logo/*.png JAuth/logo/*.icns com jars/ZXing-LICENSE.txt
+mkdir -p .build
+classes=$(mktemp -d .build/java-XXXXXXXX)
+zxing="$PWD/jars/zxing-core-3.5.3.jar"
+javac --release 11 -encoding UTF-8 -cp "$zxing" -sourcepath . -d "$classes" JAuth/AuthenticatorGUI.java
+(cd "$classes" && jar xf "$zxing" com/google/zxing)
+jar cfm "${1:-JAuth.jar}" manifest -C "$classes" JAuth -C "$classes" com/google/zxing @java-resources.txt

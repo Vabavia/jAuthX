@@ -23,6 +23,10 @@ CloseApplications=yes
 
 [Files]
 Source: "dist-native\*"; DestDir: "{app}"; Excludes: "*.md"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "docs\java-notices.md"; DestDir: "{app}\docs"; Flags: ignoreversion
+Source: "jars\ZXing-LICENSE.txt"; DestDir: "{app}\jars"; Flags: ignoreversion
+Source: "JAuth\fonts\Digital-7.txt"; DestDir: "{app}\JAuth\fonts"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\JAuth"; Filename: "{app}\JAuth.exe"; WorkingDir: "{app}"

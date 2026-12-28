@@ -1,48 +1,37 @@
 # jAuthX
 
-Desktop TOTP client derived from [Harvard JAuth](https://github.com/harvardinformatics/JAuth). See LICENSE and the original README for attribution. The historical download and installer instructions in README refer to upstream releases.
+A compact desktop authenticator for six-digit TOTP codes on Windows x64 and Apple silicon. The Rust application uses Win32 and AppKit. It runs without a Java installation.
 
-## Use
+[Download the latest release](https://github.com/Vabavia/jAuthX/releases/latest) · [User and build guide](rust/README.md) · [Legacy Java client](docs/java.md)
 
-Open Edit with the app PIN in file mode or authenticate with macOS in Keychain mode. Each row has an account name, Base32 secret, optional prefix and optional suffix. Copy puts the prefix, six digits and suffix on the system clipboard. Clipboard history can retain this value. Show expands the window to show the current codes. The account name and code each occupy half of the copy button. Click either half to copy. Click ↑ to display that account in the main window without copying. A check mark identifies the selected account. Next in the compact view previews the following interval.
+## Get started
 
-Export in Edit saves the rows in a password-encrypted transfer file. Choose a unique passphrase of at least 12 characters. Import skips existing names and stages the other rows in the editor. Review and save. The receiving computer keeps its own editor PIN. Keep a verified backup before migrating. The transfer uses PBKDF2-HMAC-SHA256 (600,000 iterations, 16-byte salt) and AES-256-GCM with a fresh 12-byte nonce.
+1. Download the ZIP for your platform. Compare its SHA-256 with the release checksums before opening it.
+2. On Windows, extract the archive and run **jAuthX.exe**. If VCRUNTIME140.dll is missing, install Microsoft's [Visual C++ Redistributable for x64](https://aka.ms/vs/17/release/vc_redist.x64.exe).
+3. On macOS 13 or later, the arm64 archive contains **jAuthX Rust.app**. This build has an ad hoc signature and no Apple notarization. Gatekeeper may block it. See [Apple's guidance](https://support.apple.com/en-us/102445) and the [local build instructions](rust/README.md#build-and-verify).
+4. In **Edit**, add an account manually or import a setup QR from an image or the clipboard. Choose **Save**. Keep recovery codes for each service in a secure place.
 
-## Window size
+## Daily use
 
-The compact window keeps the original 35:12 aspect ratio, rounding the width to the nearest logical pixel. It measures 233 × 80 at 100% zoom and 350 × 120 at 150%. Desktop scaling and manual zoom are independent. Drag the diagonal grip in its lower-right corner to resize, or right-click the display and select 100–200%. Select 100% to reset. The app stores the percentage in .jauthx-zoom in the data folder. Show and Hide change only the list below the display.
+- Use **<** and **>** to cycle through accounts. **Next** previews the next 30-second interval. **Copy** includes the optional prefix and suffix, indicated by asterisks.
+- Use **Show** to view multiple codes. Select the arrow on a row to make it the main account. Click the row itself to copy the code.
+- Drag the corner to resize or right-click to select a scale. The countdown pauses when the window is minimized on Windows or fully hidden on macOS.
+- Standard TOTP setup QR codes use SHA-1, six digits and a 30-second period. QR processing happens locally. Screenshots and clipboard history can contain sensitive information.
 
-## Import a setup QR
+## Storage and migration
 
-In Edit, choose QR file… for a screenshot, or Paste QR for a copied image or one copied image file. Ctrl+V on Windows and Command+V on macOS work in the editor, including while typing in a field. Text paste still works in fields. Check the account name and press OK. Set an optional prefix and suffix, then Save. Existing names are never silently replaced.
+The release binaries use the default build. File storage requires a PIN at startup and in Edit. Choose a long, unique passphrase of at least eight characters. Losing it means losing access to that file. Keep an encrypted export before switching applications, profiles or storage modes.
 
-Use a standard otpauth://totp setup QR (SHA1, six digits, 30 seconds). HOTP and Google Authenticator bulk migration codes are unsupported. Crop around the QR if detection fails. Screenshots are decoded locally in memory. The original file and clipboard are left untouched. Treat them as sensitive.
+Windows uses the file profile. On macOS a new profile uses the local Keychain. macOS controls access at startup and requests device authentication for Edit. File mode on Mac requires creating an application PIN. There is no iCloud sync.
 
-The builds include ZXing Core 3.5.3 from Maven Central, licensed under [Apache 2.0](jars/ZXing-LICENSE.txt). SHA-256 of the dependency is 8d8064c1636fdaef7189dd9055c7d59950a8940a12f2293956446ec3c109fd82.
+Older file-based installations use a different profile. Export accounts from the old client and import the encrypted transfer in Edit. Check the codes before removing any old data. On macOS jAuthX can share the local Keychain record with the Java client. Close the other client before editing. See [storage and transfer details](rust/README.md#storage).
 
-## Local data
+## Source and licenses
 
-The app reads JAuth_Save and JAuth_KS from the home directory if there are no jAuthX files. New saves use JAuthX_Save and JAuthX_KS. Keep both private. The editor PIN controls the UI. It does not protect against someone copying both files. Use JAUTH_HOME to select a separate existing directory for tests. This disables Keychain.
+The current application lives in [rust/](rust/). Follow the [font setup](rust/README.md#supply-the-font) before compiling. The Java sources and earlier installer projects are retained for compatibility and reference. The [original README](README) describes the upstream project.
 
-On macOS choose macOS Keychain in Edit and save. The .jauthx-keychain marker in the home directory selects this mode. Each time you open Edit, macOS requests device owner authentication. Cancelling keeps Edit closed. The main display still loads codes at startup. This build does not sync through iCloud.
+jAuthX derives from [Harvard JAuth](https://github.com/harvardinformatics/JAuth). The [MIT license](LICENSE) includes the original Harvard University copyright and permission notice. Third-party components retain their own licenses.
 
-In file mode, open Edit and click Change PIN… to open a separate dialog. Enter the new value twice and click OK, then Save in Edit. Cancel in Edit discards the change. The button is disabled while macOS Keychain is selected. Newly set PINs are stored as a salted PBKDF2-HMAC-SHA256 verifier inside the encrypted JAuthX_Save payload. Older PINs still work and keep their original representation until changed. The app PIN is excluded from exports. Older app versions do not understand new PIN verifiers.
-
-In Keychain Access, select the login keychain and search for `jAuthX — accounts-v3` (service `com.vabavia.jauthx`). A single generic password contains the ordered accounts in UTF-8 text. Show Password exposes **all** account names, Base32 secrets, prefixes, suffixes and the file-mode PIN or verifier together. Avoid sharing the contents or screenshots. The main window reads one item at startup. macOS may ask for access again when the app signature changes.
-
-The first Keychain load migrates the old binary item or individual entries. It verifies the readable record before removing the old items. The one-time migration may require permission to read older records. To migrate a retained Keychain copy while files are selected, quit the app and use `open -W /Applications/Jauth.app --args --migrate-keychain`. This does not change which store is active.
-
-Switching to Keychain leaves existing files on disk. Uncheck macOS Keychain and save to return to the app PIN. The app moves previous jAuthX files to a private .jauthx-backup-* folder in your home directory and verifies the new pair before switching. Keychain entries remain. An identical set can be reused. Switching storage will not overwrite a different set. Keep an encrypted export before switching.
-
-## Build from a clean checkout
-
-Use a 64-bit JDK 21 with jpackage. Each archive includes Java. Build locally on the target platform.
-
-- Windows x64 with JAVA_HOME set to the JDK folder — run build-windows.cmd. Extract dist/jAuthX-Windows-x64.zip before launching jAuthX.exe. Keep the app and runtime folders together.
-- Apple silicon with Xcode command line tools and arm64 JDK 21 — run bash build-mac.sh. Extract dist/jAuthX-mac-arm64.zip. The build is ad hoc signed for local testing. Distribution signing and notarization are separate steps.
-
-The earlier build-native.cmd, Inno Setup project and install4j configuration are retained for reference. They have not been validated with the new features. Use the two scripts above for this version.
-
-## Test
-
-Compile tests/PrefixTest.java, tests/QrTest.java and JAuth/AuthenticatorGUI.java with javac --release 11 -encoding UTF-8 -cp "jars/*;." -d .build/classes on Windows. Use a colon instead of a semicolon on macOS. Create an empty temporary directory named prefix-test- followed by a unique identifier. Set both JAUTH_HOME and the JVM property user.home to that directory. Run JAuth.PrefixTest with .build/classes, jars/* and the repository root on the classpath. This Swing test requires a desktop and writes only synthetic data into the test directory.
+- Digital-7 Mono 1.02 by Sizenko Alexander, © Style-7, is embedded in the free builds with credit under the [author's terms](JAuth/fonts/Digital-7.txt). Commercial and business use have separate terms.
+- The LCD background is newly generated. The [application icon](rust/examples/icon.rs) is drawn from geometric primitives.
+- [Rust dependency notices](rust/THIRD-PARTY-NOTICES.txt), [dependency inventory](rust/RUST-DEPENDENCIES.csv) and [legacy Java notices](docs/java-notices.md) list third-party terms.

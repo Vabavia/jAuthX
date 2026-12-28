@@ -1,4 +1,5 @@
 Main-Class: JAuth.AuthenticatorGUI
+JAuth-Notices: docs/java-notices.md
 Name: JAuth
 Implementation-Title: JAuth
 Implementation-Version: 1.0

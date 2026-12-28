@@ -112,7 +112,8 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
 
     //List of provider secret panels; used for removing and saving
     public ArrayList<JPanel> providerSecretPanels = new ArrayList<JPanel>(0);
-    public JLabel nextButton = new JLabel(">>>");
+    private final JLabel previousButton = new JLabel("<");
+    public JLabel nextButton = new JLabel(">");
     public JFrame editWindow = new JFrame();
 
     //Bottom panel of buttons in the edit window
@@ -606,33 +607,12 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
             return false;
         }
     }
-    /*
-     * Increments the provider to the next one in the list and
-     * then updates the button and code field when x = 1
-     * Otherwise, just repaints the image
-     */
-    public void updateName(int x) {
-
-        //Get the next provider from the set and set it to currentProvider
-        if (x == 1) {
-            boolean nextprovider = false;
-            String[] providers = this.providerSecrets.keySet().toArray(new String[this.providerSecrets.size()]);
-            for (int i = 0; i < providers.length; i++) {
-                if (nextprovider) {
-                    this.currentProvider = providers[i];
-                    nextprovider = false;
-                } else {
-                    if (providers[i].equals(this.currentProvider)) {
-                        nextprovider = true;
-
-                        //If this is the last one in the iteration, then
-                        //set to the first element of the list
-                        if (i == providers.length - 1) {
-                            this.currentProvider = providers[0];
-                        }
-                    }
-                }
-            }
+    /** Cycle through accounts in display order, or refresh the selection for step zero. */
+    public void updateName(int step) {
+        if (step != 0 && !providerSecrets.isEmpty()) {
+            ArrayList<String> providers = new ArrayList<>(providerSecrets.keySet());
+            int index = Math.floorMod(providers.indexOf(currentProvider) + step, providers.size());
+            currentProvider = providers.get(index);
         }
 
         shownextcode = false;
@@ -718,7 +698,7 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
         focusBackgroundColor = Color.LIGHT_GRAY;
         setLayout(null);
 
-        for (JLabel item : new JLabel[]{nameButton,nextButton,closeLabel,editButton,all}) {
+        for (JLabel item : new JLabel[]{nameButton,previousButton,nextButton,closeLabel,editButton,all}) {
 
             item.setForeground(BEZEL_TEXT);
             item.setVerticalAlignment(SwingConstants.CENTER);
@@ -727,9 +707,8 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
         nameButton.putClientProperty("html.disable",Boolean.TRUE);
         nameButton.setToolTipText(nameButton.getText().trim());
         nameButton.addPropertyChangeListener("text",e -> nameButton.setToolTipText(nameButton.getText().trim()));
-        nextButton.setText(">");
         closeLabel.setText("x");
-        for (JLabel item : new JLabel[]{nextButton,closeLabel}) {
+        for (JLabel item : new JLabel[]{previousButton,nextButton,closeLabel,editButton}) {
             item.setHorizontalAlignment(SwingConstants.CENTER);
 
         }
@@ -747,20 +726,21 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
         progressLabel.setForeground(Color.BLACK);
         progressLabel.setHorizontalAlignment(SwingConstants.LEFT);
         add(progressLabel);
-        for (JLabel item : new JLabel[]{copyLabel,nextLabel,editButton,nextButton,closeLabel,all})
+        for (JLabel item : new JLabel[]{copyLabel,nextLabel,editButton,previousButton,nextButton,closeLabel,all})
             item.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        for (JLabel item : new JLabel[]{copyLabel,nextLabel,editButton,nextButton,closeLabel})
+        for (JLabel item : new JLabel[]{copyLabel,nextLabel,editButton,previousButton,nextButton,closeLabel})
             item.addMouseListener(this);
         copyLabel.setToolTipText("Copy code");
         nextLabel.setToolTipText("Preview next code");
         editButton.setToolTipText("Edit secrets");
+        previousButton.setToolTipText("Previous account");
         nextButton.setToolTipText("Next account");
         closeLabel.setToolTipText("Exit");
         MouseAdapter bezelHover = new MouseAdapter() {
             @Override public void mouseEntered(MouseEvent e) { e.getComponent().setForeground(BEZEL_HOVER); }
             @Override public void mouseExited(MouseEvent e) { e.getComponent().setForeground(BEZEL_TEXT); }
         };
-        for (JLabel control : new JLabel[]{editButton,all,nextButton})
+        for (JLabel control : new JLabel[]{editButton,all,previousButton,nextButton})
             control.addMouseListener(bezelHover);
         all.addMouseListener(new MouseAdapter() {
             public void mouseClicked(MouseEvent event) {
@@ -842,8 +822,9 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
         setPreferredSize(compactSize(height));
         float scale = (float)height/ART_HEIGHT;
         Font label = new Font("Monospace", Font.BOLD, 16).deriveFont(16f*scale);
-        for (JLabel item : new JLabel[]{nameButton,editButton,all,closeLabel,nextButton})
+        for (JLabel item : new JLabel[]{nameButton,editButton,all,closeLabel,previousButton,nextButton})
             item.setFont(label);
+        all.setBorder(BorderFactory.createEmptyBorder(0,Math.round(8f*scale),0,0));
         codeField.setFont(font.deriveFont(64f*scale));
         copyLabel.setFont(font.deriveFont(26f*scale));
         nextLabel.setFont(copyLabel.getFont());
@@ -873,15 +854,16 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
     }
 
     @Override public void doLayout() {
-        place(nameButton,13,0,234,19);
-        place(nextButton,235,0,277,19);
-        place(closeLabel,318,0,350,19);
+        place(nameButton,22,0,199,19);
+        place(previousButton,204,0,236,19);
+        place(nextButton,240,0,272,19);
+        place(closeLabel,320,0,348,19);
         place(codeField,16,26,249,87);
         place(copyLabel,251,25,330,55);
         place(nextLabel,251,55,330,85);
         place(progressLabel,25,87,322,100);
-        place(all,13,100,105,119);
-        place(editButton,250,100,307,119);
+        place(all,14,101,86,120);
+        place(editButton,242,101,294,120);
         place(grip,330,101,350,120);
     }
 
@@ -975,9 +957,8 @@ public final class AuthenticatorGUI extends JPanel implements FocusListener, Act
 
         } else if (evt.getSource() == editButton && !firstFrame.isVisible()) {
             editPasswordCheck();
-        } else if (evt.getSource() == nextButton) {
-            // cycles through providers
-            updateName(1);
+        } else if (evt.getSource() == previousButton || evt.getSource() == nextButton) {
+            updateName(evt.getSource() == previousButton ? -1 : 1);
         } else if (evt.getSource() == addButton) {
             addRow();
         } else if (evt.getSource() == saveButton) {

@@ -1,0 +1,8 @@
+JAuth/fonts/digital.ttf
+JAuth/fonts/Digital-7.txt
+JAuth/logo/lcd3.png
+JAuth/logo/logo48.png
+JAuth/logo/logo128.png
+LICENSE
+docs/java-notices.md
+jars/ZXing-LICENSE.txt

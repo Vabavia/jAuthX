@@ -1,0 +1,118 @@
+SHA-256 of crate archive,Component,Version,Windows x64,macOS arm64,License expression,Notice IDs in THIRD-PARTY-NOTICES.txt,Upstream
+320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa,adler2,2.0.1,normal,normal,0BSD OR MIT OR Apache-2.0,a21c914647d33e48 1bc86297d0320153 30fefc3a7d6a0041,https://github.com/oyvindln/adler2
+57b212daf2e827b1ccdd778b7eb48ba433e58cb0e4f27b43cd6b7a608425a014,allocator-api2,0.2.22,normal,normal,MIT OR Apache-2.0,85ad950cce8752f7 30fefc3a7d6a0041,https://github.com/zakarumych/allocator-api2
+107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c,autocfg,1.5.2,build / proc-macro,build / proc-macro,Apache-2.0 OR MIT,954f335b8baf5e1a 99afaa30c1780120,https://github.com/cuviper/autocfg
+72b3254f16251a8381aa12e40e3c4d2f0199f8c6508fbecb9d91f575e0fbb8c6,base64,0.22.1,normal,normal,MIT OR Apache-2.0,954f335b8baf5e1a 6a8da4c78c729176,https://github.com/marshallpierce/rust-base64
+3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06,bitflags,2.13.2,normal,normal,MIT OR Apache-2.0,954f335b8baf5e1a 14435fbcd271e278,https://github.com/bitflags/bitflags
+95832e849adfb21180ccb6826a99da14e5d266ae5c2e668e1602cf234f153797,bytemuck,1.25.2,normal,normal,Zlib OR Apache-2.0 OR MIT,0e3cbff251c122b9 dfbd1c2a36dcf9af 943f36fd309fb5ea,https://github.com/Lokathor/bytemuck
+8f1fe948ff07f4bd06c30984e69f5b4899c516a3ef74f34df92a2df2ab535495,byteorder-lite,0.1.0,normal,normal,Unlicense OR MIT,154c1af2b38e25e5 ca2abdf695884c77,https://github.com/image-rs/byteorder-lite
+e2c83b047f9bcb5587644e37662f4d130495e397921920a78a9f7508bb9f9fc9,cc,1.14.0,build / proc-macro,build / proc-macro,MIT OR Apache-2.0,954f335b8baf5e1a 84e1bbfebd74e419,https://github.com/rust-lang/cc-rs
+6d43a04d8753f35258c91f8ec639f792891f748a1edbd759cf1dcea3382ad83c,cesu8,1.1.0,normal,normal,Apache-2.0/MIT,9691fb0518c7b100,https://github.com/emk/cesu8-rs
+4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600,cfg-if,1.0.5,normal,normal,MIT OR Apache-2.0,954f335b8baf5e1a 84e1bbfebd74e419,https://github.com/rust-lang/cfg-if
+3d7b894f5411737b7867f4827955924d7c254fc9f4d91a6aad6b097804b1018b,color_quant,1.1.0,normal,normal,MIT,a24abca538cdcc16,https://github.com/image-rs/color_quant.git
+fd9ae8fcb3ea71b0b26338b4ffb13006bb175de8fd07921089a906ce7e5e6945,crc32fast,1.5.6,normal,normal,MIT OR Apache-2.0,6dc0e068dcf3a5bc 9599127e421e1659,https://github.com/srijs/rust-crc32fast
+4583a4551df46e2792f82ceeac45e850d2e2d5debba0b91f102385cda5b11f06,data-encoding,2.11.1,normal,normal,MIT,9db9de9edfd0ae7c,https://github.com/ia0/data-encoding
+c6232dd377dcc64799954cbd3a9bb882e9cdc1308ccd87b1c098f1fb2eaf82a8,displaydoc,0.2.7,build / proc-macro,build / proc-macro,MIT OR Apache-2.0,954f335b8baf5e1a 30fefc3a7d6a0041,https://github.com/yaahc/displaydoc
+6168487b5e7eb2673e6efe1200b1848016e436a6ca0b8031bf04bd9d493a249f,embed-resource,3.0.12,build / proc-macro,build / proc-macro,MIT,c4be15bd543af192,https://github.com/nabijaczleweli/rust-embed-resource
+00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826,equivalent,1.0.3,normal,normal,Apache-2.0 OR MIT,954f335b8baf5e1a 4428cd87371acbd4,https://github.com/indexmap-rs/equivalent
+e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776,errno,0.3.15,-,normal,MIT OR Apache-2.0,954f335b8baf5e1a 7f91c2a4eddb4828,https://github.com/lambda-fairy/rust-errno
+da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223,fastrand,2.5.0,normal,normal,Apache-2.0 OR MIT,954f335b8baf5e1a 30fefc3a7d6a0041,https://github.com/smol-rs/fastrand
+caf1079563223d5d59d83c85886a56e586cfd5c1a26292e971a0fa266531ac5a,fax,0.2.7,normal,normal,MIT,153e780a03976428,https://github.com/pdf-rs/fax
+1e6853b52649d4ac5c0bd02320cddc5ba956bdb407c4b75a2c6b75bf51500f8c,fdeflate,0.3.7,normal,normal,MIT OR Apache-2.0,4bf96504d6e83ce5 77949ead506e84e3,https://github.com/image-rs/fdeflate
+4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1,find-msvc-tools,0.1.18,build / proc-macro,build / proc-macro,MIT OR Apache-2.0,954f335b8baf5e1a 84e1bbfebd74e419,https://github.com/rust-lang/cc-rs
+626d4928326b646e70f65ed36fc7cf9f206bdb68a0019ee7c6b4709da4e084c4,flate2,1.1.11,normal,normal,MIT OR Apache-2.0,954f335b8baf5e1a 1b7402ea003f3186,https://github.com/rust-lang/flate2-rs
+77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb,foldhash,0.2.0,normal,normal,Zlib,b1181a40b2a7b25c,https://github.com/orlp/foldhash
+afa489199eaffb1211795df1c6236ce1ad0d41a6fa45250add73e3b02420f06e,form_urlencoded,1.2.3,normal,normal,MIT OR Apache-2.0,954f335b8baf5e1a 33ed9a8ecf556f16,https://github.com/servo/rust-url
+2c5c1b042097b9fc05991db35ac14ce81de96911ac373fbfc800a3d87dcac148,g2gen,1.2.3,build / proc-macro,build / proc-macro,MIT/Apache-2.0,35ed3702890ea2c7 c114f6eaf72d3d3d,https://github.com/WanzenBug/g2p
+6a2fb2916a5196656eaeda350632a13fb562ff01f0c2aecdcee1fe45eceede0e,g2p,1.2.3,normal,normal,MIT/Apache-2.0,35ed3702890ea2c7 c114f6eaf72d3d3d,https://github.com/WanzenBug/g2p
+a961754eeacdb04c44ab933048356f612bdcd729c9a35c942208b796ee518b1c,g2poly,1.2.3,normal,normal,MIT/Apache-2.0,35ed3702890ea2c7 c114f6eaf72d3d3d,https://github.com/WanzenBug/g2p
+ff2abc00be7fca6ebc474524697ae276ad847ad0a6b3faa4bcb027e9a4614ad0,getrandom,0.2.17,normal,normal,MIT OR Apache-2.0,e7330bf53074b4a9 478d530cbce79fc1,https://github.com/rust-random/getrandom
+5f75376cdd048a779756122d303fbc591883b726d51683b0d6f681990d188f3f,getrandom,0.4.4,normal,normal,MIT OR Apache-2.0,e7330bf53074b4a9 94b1870d380ccf53,https://github.com/rust-random/getrandom
+ee8cfcc411d9adbbaba82fb72661cc1bcca13e8bba98b364e62b2dba8f960159,gif,0.14.2,normal,normal,MIT OR Apache-2.0,954f335b8baf5e1a 1b6f7ab81ae25979,https://github.com/image-rs/image-gif
+6ea2d84b969582b4b1864a92dc5d27cd2b77b622a8d79306834f1be5ba20d84b,half,2.7.1,normal,normal,MIT OR Apache-2.0,4bf96504d6e83ce5 1847e0e0698142ed,https://github.com/VoidStarKat/half-rs
+841d1cc9bed7f9236f321df977030373f4a4163ae1a7dbfe1a51a2c1a51d9100,hashbrown,0.16.1,normal,normal,MIT OR Apache-2.0,954f335b8baf5e1a ae9791f02f2bbe0c,https://github.com/rust-lang/hashbrown
+fe090a42a0d3140fed8c63263ed1fecc02422cb2f4bfe55cd8de2de1b8e105dd,icu_collections,2.4.0,normal,normal,Unicode-3.0,cde87abe221f413f,https://github.com/unicode-org/icu4x
+25d29b57c17c6528d0dc4c2141cfa2d08200465acb537a3909c8b9b8a4a984c0,icu_locale_core,2.4.0,normal,normal,Unicode-3.0,cde87abe221f413f,https://github.com/unicode-org/icu4x
+404a3b8c486f205c87fe7f23ab6894d84a4ad76d6e4671ae1981ba7def87c599,icu_normalizer,2.4.0,normal,normal,Unicode-3.0,cde87abe221f413f,https://github.com/unicode-org/icu4x
+20f0088bfb7441f7a37fa0c9e20cb1e9cba1cac6b9ce8cd2a6dc44294f8e8cbc,icu_normalizer_data,2.4.0,normal,normal,Unicode-3.0,cde87abe221f413f,https://github.com/unicode-org/icu4x
+2ea83d991c56158f7cf898bf86436c1dfe7c07ee82fe88951f2695c9f37a379f,icu_properties,2.4.0,normal,normal,Unicode-3.0,cde87abe221f413f,https://github.com/unicode-org/icu4x
+b98f29af82d02b163fe50161388350e743bb3107cc8e8c2f7314cb505faddfcf,icu_properties_data,2.4.0,normal,normal,Unicode-3.0,cde87abe221f413f,https://github.com/unicode-org/icu4x
+413099315636c588ee8f011190b329b971a09a8fae9d157e01dcae8379468514,icu_provider,2.4.0,normal,normal,Unicode-3.0,cde87abe221f413f,https://github.com/unicode-org/icu4x
+3b0875f23caa03898994f6ddc501886a45c7d3d62d04d2d90788d47be1b1e4de,idna,1.1.0,normal,normal,MIT OR Apache-2.0,954f335b8baf5e1a 7a8093fb4a93f23e,https://github.com/servo/rust-url/
+cb68373c0d6620ef8105e855e7745e18b0d00d3bdb07fb532e434244cdb9a714,idna_adapter,1.2.2,normal,normal,Apache-2.0 OR MIT,954f335b8baf5e1a 0d8a0aecbcbaf057,https://github.com/hsivonen/idna_adapter
+85ab80394333c02fe689eaf900ab500fbd0c2213da414687ebf995a65d5a6104,image,0.25.10,normal,normal,MIT OR Apache-2.0,4bf96504d6e83ce5 77949ead506e84e3,https://github.com/image-rs/image
+7c8d2831f3eb9706eeac62164959a288f12c047a3c53b353c6c00d5d60eb5c7f,image-webp,0.2.5,normal,normal,MIT OR Apache-2.0,4bf96504d6e83ce5 77949ead506e84e3,https://github.com/image-rs/image-webp
+65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a,libc,0.2.191,build / proc-macro,normal,MIT OR Apache-2.0,85ad950cce8752f7 c96302294382bf16,https://github.com/rust-lang/libc
+47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae,litemap,0.8.3,normal,normal,Unicode-3.0,cde87abe221f413f,https://github.com/unicode-org/icu4x
+7f66e8d5d03f609abc3a39e6f08e4164ebf1447a732906d39eb9b99b7919ef39,lru,0.16.4,normal,normal,MIT,061dc50af2cd9340,https://github.com/jeromefroe/lru-rs.git
+1fa76a2c86f704bdb222d66965fb3d63269ce38518b83cb0575fca855ebb6316,miniz_oxide,0.8.9,normal,normal,MIT OR Zlib OR Apache-2.0,7427abc630365f63 4bf96504d6e83ce5 ac9859ce4e9a80a4 eac3911cc3d41ffb,https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide
+b63fbc4a50860e98e7b2aa7804ded1db5cbc3aff9193adaff57a6931bf7c4b4c,miniz_oxide,0.9.1,normal,normal,MIT OR Zlib OR Apache-2.0,7427abc630365f63 4bf96504d6e83ce5 ac9859ce4e9a80a4 eac3911cc3d41ffb,https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide
+c43bc72de2af4ccf9054523f29f90a5d5358c7fa55b10cbed92de2208ba71191,moxcms,0.8.2,normal,normal,BSD-3-Clause OR Apache-2.0,836a9c1227c64469 2aa92cada6431e75,https://github.com/awxkee/moxcms.git
+071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841,num-traits,0.2.19,normal,normal,MIT OR Apache-2.0,954f335b8baf5e1a 14435fbcd271e278,https://github.com/rust-num/num-traits
+9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50,once_cell,1.21.4,normal,normal,MIT OR Apache-2.0,954f335b8baf5e1a 30fefc3a7d6a0041,https://github.com/matklad/once_cell
+9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220,percent-encoding,2.3.2,normal,normal,MIT OR Apache-2.0,954f335b8baf5e1a 7a8093fb4a93f23e,https://github.com/servo/rust-url/
+60769b8b31b2a9f263dae2776c37b1b28ae246943cf719eb6946a1db05128a61,png,0.18.1,normal,normal,MIT OR Apache-2.0,954f335b8baf5e1a 80cdd90699e446ab,https://github.com/image-rs/image-png
+d83eb9bc6d8e5cf568e7a1101d60ee05e81ed50ea106026f3d18deeb046d7661,potential_utf,0.1.6,normal,normal,Unicode-3.0,cde87abe221f413f,https://github.com/unicode-org/icu4x
+985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9,proc-macro2,1.0.107,build / proc-macro,build / proc-macro,MIT OR Apache-2.0,85ad950cce8752f7 30fefc3a7d6a0041,https://github.com/dtolnay/proc-macro2
+9d5207175643fe365c695fd1305b42d6092df342c55a9e9468fed7f65b6ad54f,pxfm,0.2.2,normal,normal,BSD-3-Clause OR Apache-2.0,836a9c1227c64469 2aa92cada6431e75,https://github.com/awxkee/pxfm
+a993555f31e5a609f617c12db6250dedcac1b0a85076912c436e6fc9b2c8e6a3,quick-error,2.0.1,normal,normal,MIT/Apache-2.0,6dc0e068dcf3a5bc cf798811e9a07bf3,http://github.com/tailhook/quick-error
+1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001,quote,1.0.47,build / proc-macro,build / proc-macro,MIT OR Apache-2.0,85ad950cce8752f7 30fefc3a7d6a0041,https://github.com/dtolnay/quote
+a4689e6c2294d81e88dc6261c768b63bc4fcdb852be6d1352498b114f61383b7,ring,0.17.14,normal,normal,Apache-2.0 AND ISC,edb9c6dbff4676b9 473867fcf89f7595 07414b6c33f30acf 954f335b8baf5e1a 740a360e4d9c99a2 f1954d2b51ee6ac8,https://github.com/briansmith/ring
+ffbe87d9e8db95652c25ded2418150e00b08c2fde09e23ec15896d2c470c6631,rqrr,0.10.1,normal,normal,(MIT OR Apache-2.0) AND ISC,c4990ffecafb936b 22c7eed7f23b057e 3ecb7f87ff58090e,https://github.com/WanzenBug/rqrr
+cfcb3a22ef46e85b45de6ee7e79d063319ebb6594faafcf1c225ea92ab6e9b92,rustc_version,0.4.1,build / proc-macro,build / proc-macro,MIT OR Apache-2.0,954f335b8baf5e1a 8d1f81ea4e87111d,https://github.com/djc/rustc-version-rs
+e5e76742e5294153d4dde1207dbec5bdd81eef6fabdc0d2118babadabfd858aa,rustix,1.1.6,-,normal,Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT,fde2a68c47d27938 954f335b8baf5e1a 2f213ec6b1355dc8 30fefc3a7d6a0041,https://github.com/bytecodealliance/rustix
+8a7852d02fc848982e0c167ef163aaff9cd91dc640ba85e263cb1ce46fae51cd,semver,1.0.28,build / proc-macro,build / proc-macro,MIT OR Apache-2.0,85ad950cce8752f7 30fefc3a7d6a0041,https://github.com/dtolnay/semver
+10d1b8f4d9b0d838d1d99669695e4f1624eee663c864b8082bf19e9ee97d9d28,serde_core,1.0.230,build / proc-macro,build / proc-macro,MIT OR Apache-2.0,85ad950cce8752f7 30fefc3a7d6a0041,https://github.com/serde-rs/serde
+9c187e0a369471c550af028cba56d4f4fa2a489ad28151ae95a4d340a2a8b782,serde_spanned,1.1.3,build / proc-macro,build / proc-macro,MIT OR Apache-2.0,9b689eac99cd7407 4498464c2864825d,https://github.com/toml-rs/toml
+f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba,shlex,2.0.1,build / proc-macro,build / proc-macro,MIT OR Apache-2.0,a759ce38c686a204 cc5ba5589dfb7bbc,https://github.com/comex/rust-shlex
+3a219298ac11a56ea9a6d2120044824d6f01aeb034955e7af7bc16858527deea,simd-adler32,0.3.10,normal,normal,MIT,627eff66d6c4b984,https://github.com/mcountryman/simd-adler32
+3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59,smallvec,1.16.6,normal,normal,MIT OR Apache-2.0,954f335b8baf5e1a 7f194ae45c2525a5,https://github.com/smallvec/smallvec
+6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596,stable_deref_trait,1.2.1,normal,normal,MIT OR Apache-2.0,954f335b8baf5e1a 5e05b024f653a5ce,https://github.com/storyyeller/stable_deref_trait
+872831b642d1a07999a962a351ed35b955ea2cfc8f3862091e2a240a84f17297,syn,2.0.119,build / proc-macro,build / proc-macro,MIT OR Apache-2.0,85ad950cce8752f7 30fefc3a7d6a0041,https://github.com/dtolnay/syn
+4ae9ccbea3a7b0b09443036490c8f34a8b1b760fd345e5c0dae0aac718faea79,syn,3.0.10,build / proc-macro,build / proc-macro,MIT OR Apache-2.0,85ad950cce8752f7 30fefc3a7d6a0041,https://github.com/dtolnay/syn
+901704edd0dfe137f1987838ee4f259e4e063c31371bdb423f7ae38ec6f77f02,synstructure,0.14.0,build / proc-macro,build / proc-macro,MIT,3a036676ec8c0dba,https://github.com/mystor/synstructure
+32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd,tempfile,3.27.0,normal,normal,MIT OR Apache-2.0,954f335b8baf5e1a 7bdd5c5e8ad0c973,https://github.com/Stebalien/tempfile
+b63feaf3343d35b6ca4d50483f94843803b0f51634937cc2ec519fc32232bc52,tiff,0.11.3,normal,normal,MIT,8aaaf39c2b504caa 879e1d572e643d19,https://github.com/image-rs/image-tiff
+abc840c238154d58f9e86b2792261edfde565a17696e1cda1a449de27979801a,tinystr,0.8.5,normal,normal,Unicode-3.0,cde87abe221f413f,https://github.com/unicode-org/icu4x
+26b1f26e9485c1fa43ee89fe76e9f3fb9e2e52bb227f8594b4d687496b83d073,toml,1.2.3+spec-1.1.0,build / proc-macro,build / proc-macro,MIT OR Apache-2.0,9b689eac99cd7407 4498464c2864825d,https://github.com/toml-rs/toml
+173f25c883cd2176a2d8212155638c0a60d484a9d84546d270866f40f56b6e49,toml_datetime,1.1.3+spec-1.1.0,build / proc-macro,build / proc-macro,MIT OR Apache-2.0,9b689eac99cd7407 4498464c2864825d,https://github.com/toml-rs/toml
+0bb28d6e049a9766c3bd91a8326e6179f5b132dec87906bb97018ef7a2f3431a,toml_parser,1.1.7+spec-1.1.0,build / proc-macro,build / proc-macro,MIT OR Apache-2.0,9b689eac99cd7407 4498464c2864825d,https://github.com/toml-rs/toml
+009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a,toml_writer,1.2.0+spec-1.1.0,build / proc-macro,build / proc-macro,MIT OR Apache-2.0,9b689eac99cd7407 4498464c2864825d,https://github.com/toml-rs/toml
+a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563,unicode-ident,1.0.27,build / proc-macro,build / proc-macro,(MIT OR Apache-2.0) AND Unicode-3.0,85ad950cce8752f7 30fefc3a7d6a0041 361d7912957842f2,https://github.com/dtolnay/unicode-ident
+8ecb6da28b8a351d773b68d5825ac39017e680750f980f3a1a85cd8dd28a47c1,untrusted,0.9.0,normal,normal,ISC,a1fff344297822d3,https://github.com/briansmith/untrusted
+f00cd2407bb42c0ef17be88d4cf020f5cceffd121665bac9b8b9493a369b3b1a,url,2.5.9,normal,normal,MIT OR Apache-2.0,954f335b8baf5e1a 7a8093fb4a93f23e,https://github.com/servo/rust-url
+af3bd9d3e571c26fcce9d033b87ea5ab061b8d2ffe9b7a5675d810d68f03edf0,utf8_iter,1.1.0,normal,normal,Apache-2.0 OR MIT,76c0e37c107dd35a 283ea6cc2997a1a7 7dc2f64024477c92,https://github.com/hsivonen/utf8_iter
+3a3b425286980a367278453f3b6d28cdcb134b574e5a35824a6ff5eebad50bb6,utf_types,1.0.0,normal,normal,Apache-2.0 OR MIT,48fb3f740d1502ea 283ea6cc2997a1a7 7dc2f64024477c92,https://github.com/hsivonen/utf_types
+be979b7f07507105799e854203b470ff7c78a1639e330a58f183b5fea574608b,vswhom,0.1.0,build / proc-macro,build / proc-macro,MIT,b9720ca7a91fb6bf,https://github.com/nabijaczleweli/vswhom.rs
+fb067e4cbd1ff067d1df46c9194b5de0e98efd2810bbc95c5d5e5f25a3231150,vswhom-sys,0.1.3,build / proc-macro,build / proc-macro,MIT,b9720ca7a91fb6bf,https://github.com/nabijaczleweli/vswhom-sys.rs
+a28ac98ddc8b9274cb41bb4d9d4d5c425b6020c50c46f25559911905610b4a88,weezl,0.1.12,normal,normal,MIT OR Apache-2.0,954f335b8baf5e1a 603c83c4c200b7a9,https://github.com/image-rs/weezl
+f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5,windows-link,0.2.1,normal,build / proc-macro,MIT OR Apache-2.0,783829b43aacb86c ff82c90f84945c60,https://github.com/microsoft/windows-rs
+ae137229bcbd6cdf0f7b80a31df61766145077ddf49416a728b02cb3921ff3fc,windows-sys,0.61.2,normal,build / proc-macro,MIT OR Apache-2.0,783829b43aacb86c ff82c90f84945c60,https://github.com/microsoft/windows-rs
+8c3b93199df0ab874cdf0c6a94f0a0dc3423fe41f1cafb62b8bd7b1deb277aef,winnow,1.0.5,build / proc-macro,build / proc-macro,MIT,8793aa4141de4b16,https://github.com/winnow-rs/winnow
+7d6f32a0ff4a9f6f01231eb2059cc85479330739333e0e58cadf03b6af2cca10,winreg,0.56.0,build / proc-macro,build / proc-macro,MIT,d9ba37d9bbdf711b,https://github.com/gentoo90/winreg-rs
+3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc,writeable,0.6.4,normal,normal,Unicode-3.0,cde87abe221f413f,https://github.com/unicode-org/icu4x
+417ef3fcf6c300b7dbd25c85531a746931c02ad536f3cf4786ed1e88223340b3,yoke,0.8.4,normal,normal,Unicode-3.0,cde87abe221f413f,https://github.com/unicode-org/icu4x
+ec8ebde2db3681e8c9980cc27822030e68752690ddfa9473e739aeb4dbde6d71,yoke-derive,0.8.4,build / proc-macro,build / proc-macro,Unicode-3.0,cde87abe221f413f,https://github.com/unicode-org/icu4x
+cba8a86aee14fc8cc6c208af60854b3d4ab7185a9a369a12c648faa2716ff42a,zerocopy,0.8.66,normal,normal,BSD-2-Clause OR Apache-2.0 OR MIT,98ed0ad9db8a7295 47248d1ec833e077 a03d4daa4f46496a,https://github.com/google/zerocopy
+f89bca3b96ceb3cfcb4572790402f977442270d252b9a8504ebc258760c55f94,zerocopy-derive,0.8.66,build / proc-macro,build / proc-macro,BSD-2-Clause OR Apache-2.0 OR MIT,98ed0ad9db8a7295 47248d1ec833e077 a03d4daa4f46496a,https://github.com/google/zerocopy
+0ec05a11813ea801ff6d75110ad09cd0824ddba17dfe17128ea0d5f68e6c5272,zerofrom,0.1.8,normal,normal,Unicode-3.0,cde87abe221f413f,https://github.com/unicode-org/icu4x
+f75b4683f6c7f45248d4d64056a24298c6281e0993356d7d1b4a1a962ef10d4a,zerofrom-derive,0.1.8,build / proc-macro,build / proc-macro,Unicode-3.0,cde87abe221f413f,https://github.com/unicode-org/icu4x
+85ccff8a4805aba1eaa4cd4afcd49f7557dd2cf5fd79ffc37f8959466effc5aa,zeroize,1.9.2,normal,normal,Apache-2.0 OR MIT,283ea6cc2997a1a7 836ed921bbad486c,https://github.com/RustCrypto/utils
+3c50655cbb0fe3fc43170059e702f1ce5e19b84cec58dc87b037a09935c2f328,zeroize_derive,1.5.0,build / proc-macro,build / proc-macro,Apache-2.0 OR MIT,283ea6cc2997a1a7 1038b7737a0a04bd,https://github.com/RustCrypto/utils
+4ea269c3bd32f0a32c321907a2ae912ba6f4649bb0fc764a15627e99a7095a3f,zerotrie,0.2.5,normal,normal,Unicode-3.0,cde87abe221f413f,https://github.com/unicode-org/icu4x
+f58a2799cfe9a1670c7ea8edbd52ef8edb93cb37a7f83bf31ba9e35d9dae6a40,zerovec,0.11.9,normal,normal,Unicode-3.0,cde87abe221f413f,https://github.com/unicode-org/icu4x
+c3743ddbf47738d929cd1ae2e199d40d0162979dfe31aef8ae646d2bf00bf97a,zerovec-derive,0.11.7,build / proc-macro,build / proc-macro,Unicode-3.0,cde87abe221f413f,https://github.com/unicode-org/icu4x
+3514e5fd6f1c692bc739bae3db0800e91556c305919b06c4d757f69be1da4453,zune-core,0.5.5,normal,normal,MIT OR Apache-2.0 OR Zlib,283ea6cc2997a1a7 4ae441972cdd6fe4 b8cba0284c86612b,https://github.com/etemesi254/zune-image
+6eb1cee40a2340f6da285a47e41ff72a40a3a62b23ded56a1612683014489165,zune-jpeg,0.5.17,normal,normal,MIT OR Apache-2.0 OR Zlib,283ea6cc2997a1a7 4ae441972cdd6fe4 b8cba0284c86612b,https://github.com/etemesi254/zune-image/tree/dev/crates/zune-jpeg
+,Rust standard library,1.101.0,runtime,runtime,Apache-2.0 OR MIT (with exceptions in section 2),c274f80372d90c01 5cf7117d05c9aeb3 615b543dd399ccc0,https://www.rust-lang.org/
+,addr2line,0.27.1,,standard library,Apache-2.0 OR MIT,954f335b8baf5e1a 288ceccbec5dbd28,https://crates.io/crates/addr2line/0.27.1
+,adler2,2.0.1,,standard library,0BSD OR MIT OR Apache-2.0,a21c914647d33e48 1bc86297d0320153 30fefc3a7d6a0041,https://crates.io/crates/adler2/2.0.1
+,cfg-if,1.0.4,standard library,standard library,MIT OR Apache-2.0,954f335b8baf5e1a 84e1bbfebd74e419,https://crates.io/crates/cfg-if/1.0.4
+,gimli,0.34.0,,standard library,MIT OR Apache-2.0,954f335b8baf5e1a 033a9383ff21d1e4,https://crates.io/crates/gimli/0.34.0
+,hashbrown,0.17.1,standard library,standard library,MIT OR Apache-2.0,954f335b8baf5e1a ae9791f02f2bbe0c,https://crates.io/crates/hashbrown/0.17.1
+,libc,0.2.191,,standard library,MIT OR Apache-2.0,85ad950cce8752f7 c96302294382bf16,https://crates.io/crates/libc/0.2.191
+,memchr,2.8.3,,standard library,Unlicense OR MIT,154c1af2b38e25e5 ca2abdf695884c77,https://crates.io/crates/memchr/2.8.3
+,miniz_oxide,0.9.1,,standard library,MIT OR Zlib OR Apache-2.0,7427abc630365f63 4bf96504d6e83ce5 ac9859ce4e9a80a4 eac3911cc3d41ffb,https://crates.io/crates/miniz_oxide/0.9.1
+,object,0.40.0,,standard library,Apache-2.0 OR MIT,954f335b8baf5e1a 3526044d67fd6cfb,https://crates.io/crates/object/0.40.0
+,rustc-demangle,0.1.28,standard library,standard library,MIT/Apache-2.0,954f335b8baf5e1a 84e1bbfebd74e419,https://crates.io/crates/rustc-demangle/0.1.28
+,windows-link,0.2.1,standard library,,MIT OR Apache-2.0,783829b43aacb86c ff82c90f84945c60,https://crates.io/crates/windows-link/0.2.1

@@ -31,3 +31,18 @@ JAuthX_Save*
 *.dmg
 .build-mac.*/
 .jauthx-zoom
+
+# Locally supplied font. The author's terms apply to the embedded resource.
+/JAuth/fonts/digital.ttf
+# Superseded Java installer dependencies and extracted build metadata.
+/jars/forms-1.1.0.jar
+/jars/i4jruntime.jar
+/META-INF/MANIFEST.MF
+
+# Never stage a local Rust profile or transfer backup.
+.jauthx-rust/
+.jauthx-public/
+jauthx-rust/
+jauthx-public/
+.jauthx-backup-*/
+*.jauthx.*
