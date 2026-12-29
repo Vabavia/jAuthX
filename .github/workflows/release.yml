@@ -10,6 +10,13 @@ on:
         description: Existing version tag (vX.Y.Z)
         required: true
         type: string
+      macos:
+        description: Apple silicon runner
+        type: choice
+        default: macos-26
+        options:
+          - macos-26
+          - macos-15
       publish:
         description: Publish the build or replace the three files on this release
         type: boolean
@@ -66,7 +73,7 @@ jobs:
             runner: windows-2025
             host: x86_64-pc-windows-msvc
           - platform: macOS-arm64
-            runner: macos-15
+            runner: ${{ inputs.macos == 'macos-15' && 'macos-15' || 'macos-26' }}
             host: aarch64-apple-darwin
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 25
