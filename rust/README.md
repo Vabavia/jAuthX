@@ -55,6 +55,14 @@ Startup protection does not lock an already open window. Anyone controlling the 
 
 Keep the parent repository assets in place. Use stable Rust with a native linker and Windows SDK or Xcode. Tested with Rust 1.101.0 on Windows and 1.100.1 on macOS.
 
+### GitHub Actions releases
+
+The [Release workflow](../.github/workflows/release.yml) runs on a pushed `vX.Y.Z` tag. Update the package version, Windows manifest, macOS bundle version and dependency notices before tagging. GitHub builds the same tagged commit on Windows x64 and macOS arm64. The runners fetch the font and verify its SHA-256. Both jobs use the default profile. The Mac app is signed ad hoc and checked for the absence of an Apple team identity. No Apple credentials are needed.
+
+The workflow checks the packaged binaries and licenses, scans the Git history, source and ZIPs with Gitleaks and creates `SHA256SUMS.txt`. Only the final publish job has write access to releases. It publishes a new release after verifying GitHub's asset digests.
+
+For an existing tag, choose **Actions → Release → Run workflow** on `master` and enter the tag. The default manual run produces downloadable artifacts without changing the release. Select **Publish** only to publish that tag or replace its two ZIPs and checksums. Rebuilding a tag can change the binary hashes. The original tag stays in place.
+
 ### Supply the font
 
 The source tree omits the standalone TTF. Read the [font terms](../JAuth/fonts/Digital-7.txt). To build the freeware application, download [Digital-7 Mono 1.02](https://st.1001fonts.net/download/font/digital-7.mono.ttf) from the [font page](https://www.1001fonts.com/digital-7-font.html). Save it as `JAuth/fonts/digital.ttf` from the repository root. The SHA-256 must be `58a6983851a3e3c433bbad4d9ac97b01ec204ee81fb29a51222a9286a45598c2`. Check it with `Get-FileHash JAuth/fonts/digital.ttf` on Windows or `shasum -a 256 JAuth/fonts/digital.ttf` on macOS. Keep the font out of Git. The release archives include credit to Sizenko Alexander (Style-7) and the original terms.
