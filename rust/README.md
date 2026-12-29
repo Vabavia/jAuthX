@@ -61,7 +61,9 @@ The [Release workflow](../.github/workflows/release.yml) runs on a pushed `vX.Y.
 
 The workflow checks the packaged binaries and licenses, scans the Git history, source and ZIPs with Gitleaks and creates `SHA256SUMS.txt`. Only the final publish job has write access to releases. It publishes a new release after verifying GitHub's asset digests.
 
-For an existing tag, choose **Actions → Release → Run workflow** on `master` and enter the tag. The default Apple silicon runner is macOS 26. You can select macOS 15 if needed. The default manual run produces downloadable artifacts without changing the release. Select **Publish** only to publish that tag or replace its two ZIPs and checksums. Rebuilding a tag can change the binary hashes. The original tag stays in place.
+To avoid queues for Apple silicon runners, the default Mac host is `macos-15-intel`. It tests a native build, then uses the Apple SDK and Rust's `aarch64-apple-darwin` target to produce the arm64 package. The workflow checks the architecture, ad hoc signature and contents after unpacking the ZIP. On macOS 15 or 26 arm64 hosts the UI test runs directly from the unpacked app.
+
+For an existing tag, choose **Actions → Release → Run workflow** on `master` and enter the tag. The default manual run produces downloadable artifacts without changing the release. Select **Publish** only to publish that tag or replace its two ZIPs and checksums. Rebuilding a tag can change the binary hashes. The original tag stays in place.
 
 ### Supply the font
 
