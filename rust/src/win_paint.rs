@@ -263,6 +263,24 @@ impl Surface {
         let title = current.map_or("Set up accounts", |a| a.name.as_str());
         let g = Self::context(dc, l);
         GdipDrawImageRectI(g, self.art.cast(), 0, 0, 350, 120);
+        // Reuse the unlabelled right-arrow button from the 2x artwork.
+        let (_, x, y, w) = MINIMIZE_KEY;
+        GdipDrawImageRectRectI(
+            g,
+            self.art.cast(),
+            x,
+            y,
+            w,
+            KEY_HEIGHT,
+            480,
+            0,
+            64,
+            2 * KEY_HEIGHT,
+            UnitPixel,
+            null(),
+            0,
+            null_mut(),
+        );
         let fg = if s.next.get() { RED } else { 0 };
         let digits = current.map_or_else(
             || "--- ---".into(),
@@ -311,6 +329,10 @@ impl Surface {
             let text = match action {
                 Hit::Cycle(-1) => "<",
                 Hit::Cycle(1) => ">",
+                Hit::Minimize => {
+                    fill(dc, region(x + (w - 10) / 2, y + 9, 10, 2), hover(action), 0);
+                    continue;
+                }
                 Hit::Close => "x",
                 Hit::Edit => "Edit",
                 Hit::Show if s.expanded.get() => "Hide",

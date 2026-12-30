@@ -393,6 +393,62 @@ impl Store {
             let _ = write_private(&self.dir.join("zoom"), v.to_string().as_bytes(), true);
         }
     }
+    #[cfg(windows)]
+    pub fn position(&self) -> Option<(i32, i32)> {
+        if self.demo {
+            return None;
+        }
+        let path = self.dir.join("position");
+        if !path.symlink_metadata().ok()?.is_file() {
+            return None;
+        }
+        let bytes = read_limited(&path, 64).ok()?;
+        let mut fields = std::str::from_utf8(&bytes).ok()?.split_ascii_whitespace();
+        let point = (fields.next()?.parse().ok()?, fields.next()?.parse().ok()?);
+        fields.next().is_none().then_some(point)
+    }
+    #[cfg(windows)]
+    pub fn set_position(&self, (x, y): (i32, i32)) {
+        if !self.demo {
+            let _ = write_private(
+                &self.dir.join("position"),
+                format!("{x} {y}").as_bytes(),
+                true,
+            );
+        }
+    }
+}
+#[cfg(windows)]
+#[test]
+fn position_is_private_to_the_profile_and_ignored_in_demo() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut store = Store {
+        dir: tmp.path().into(),
+        demo: false,
+        allow_keychain: false,
+        keychain: None,
+        #[cfg(not(feature = "nostartpin"))]
+        protected: Default::default(),
+    };
+    let file = store.dir.join("position");
+    assert_eq!(store.position(), None);
+    store.set_position((120, 240));
+    assert_eq!(store.position(), Some((120, 240)));
+    store.set_position((-1920, -500));
+    assert_eq!(store.position(), Some((-1920, -500)));
+    store.demo = true;
+    assert_eq!(store.position(), None);
+    store.set_position((0, 0));
+    store.demo = false;
+    assert_eq!(store.position(), Some((-1920, -500)));
+    for bad in ["", "10", "10 20 30", "foo 5", "12.5 13", "2147483648 3"] {
+        fs::write(&file, bad).unwrap();
+        assert_eq!(store.position(), None);
+    }
+    fs::write(&file, [0xff, b' ', b'2']).unwrap();
+    assert_eq!(store.position(), None);
+    fs::write(&file, format!("1 2{}", " ".repeat(64))).unwrap();
+    assert_eq!(store.position(), None);
 }
 #[test]
 fn java_keychain_selection() {

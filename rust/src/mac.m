@@ -234,19 +234,19 @@ static void mark(CGFloat x, NSColor *color) {
 }
 - (BOOL)acceptsFirstMouse:(NSEvent *)event { return YES; }
 - (NSInteger)actionAt:(NSPoint)p { return 0; }
+// AppKit owns the pointer through resetCursorRects. Mouse tracking only
+// updates the artwork, so it cannot race the system cursor during a move.
 - (void)mouseMoved:(NSEvent *)event {
     NSInteger item = [self actionAt:[self convertPoint:event.locationInWindow fromView:nil]];
     if (item != self.hover) {
         self.hover = item;
         self.needsDisplay = YES;
     }
-    [(item ? NSCursor.pointingHandCursor : NSCursor.arrowCursor) set];
 }
 - (void)mouseEntered:(NSEvent *)event { [self mouseMoved:event]; }
 - (void)mouseExited:(NSEvent *)event {
     self.hover = 0;
     self.needsDisplay = YES;
-    [NSCursor.arrowCursor set];
 }
 @end
 
@@ -291,6 +291,8 @@ typedef NS_ENUM(NSInteger, JXPrompt) { Login, Setup, Change, ImportFile, ExportF
 
 @interface JXController : NSObject <NSApplicationDelegate, NSWindowDelegate>
 @property(nonatomic,strong) JXWindow *display;
+@property(nonatomic,copy) NSString *displayPositionKey;
+@property(nonatomic) BOOL resizingDisplay;
 @property(nonatomic,strong) JXPanel *panel;
 @property(nonatomic,strong) JXTimerStrip *strip;
 @property(nonatomic,strong) NSScrollView *scroll;
@@ -319,35 +321,56 @@ typedef NS_ENUM(NSInteger, JXPrompt) { Login, Setup, Change, ImportFile, ExportF
 @end
 
 typedef NS_ENUM(NSInteger, JXAction) {
-    Move, CycleBack, Cycle, Close, Expand, Edit, CopyCode, Preview, Resize, DismissZoom, ZoomFirst
+    Move, CycleBack, Cycle, Minimize, Close, Expand, Edit, CopyCode, Preview, Resize, DismissZoom, ZoomFirst
 };
 
 // The cutouts in the 350 × 120 artwork define both the label and hit bounds.
 static const NSRect previousRect = {{204, 0}, {32, 19}};
 static const NSRect nextRect = {{240, 0}, {32, 19}};
+static const NSRect minimizeRect = {{288, 0}, {28, 19}};
 static const NSRect closeRect = {{320, 0}, {28, 19}};
 static const NSRect expandRect = {{14, 101}, {72, 19}};
 static const NSRect editRect = {{242, 101}, {52, 19}};
 static const NSRect resizeRect = {{330, 101}, {20, 19}};
+static const NSRect copyNextRect = {{251, 25}, {79, 60}};
+static const NSRect zoomRect = {{15, 35}, {320, 46}};
 
 @implementation JXPanel {
     NSPoint _dragOrigin;
     int _startZoom;
 }
+- (void)resetCursorRects {
+    [super resetCursorRects];
+    const NSRect controls[] = {previousRect, nextRect, minimizeRect, closeRect,
+                               expandRect, editRect, resizeRect, copyNextRect};
+    CGFloat sx = NSWidth(self.bounds) / 350., sy = NSHeight(self.bounds) / 120.;
+    if (sx <= 0 || sy <= 0) return;
+    size_t count = self.menuVisible ? 1 : sizeof(controls) / sizeof(controls[0]);
+    for (size_t i = 0; i < count; ++i) {
+        NSRect r = self.menuVisible ? zoomRect : controls[i];
+        NSRect area = NSMakeRect(NSMinX(r) * sx, NSMinY(r) * sy, NSWidth(r) * sx, NSHeight(r) * sy);
+        [self addCursorRect:area cursor:NSCursor.pointingHandCursor];
+    }
+}
+- (void)setMenuVisible:(BOOL)visible {
+    _menuVisible = visible;
+    [self.window invalidateCursorRectsForView:self];
+}
 - (NSInteger)actionAt:(NSPoint)p {
     p.x *= 350 / NSWidth(self.bounds);
     p.y *= 120 / NSHeight(self.bounds);
     if (self.menuVisible)
-        return NSPointInRect(p, NSMakeRect(15, 35, 320, 46))
-            ? ZoomFirst + (NSInteger)((p.x - 15) / 64) : DismissZoom;
+        return CGRectContainsPoint(zoomRect, p)
+            ? ZoomFirst + (NSInteger)((p.x - NSMinX(zoomRect)) / 64) : DismissZoom;
     if (CGRectContainsPoint(previousRect, p)) return CycleBack;
     if (CGRectContainsPoint(nextRect, p)) return Cycle;
+    if (CGRectContainsPoint(minimizeRect, p)) return Minimize;
     if (CGRectContainsPoint(closeRect, p)) return Close;
     if (CGRectContainsPoint(expandRect, p)) return Expand;
     if (CGRectContainsPoint(editRect, p)) return Edit;
     if (CGRectContainsPoint(resizeRect, p)) return Resize;
-    if (p.x >= 251 && p.x < 330 && p.y >= 25 && p.y < 85)
-        return p.y < 55 ? CopyCode : Preview;
+    if (CGRectContainsPoint(copyNextRect, p))
+        return p.y < NSMidY(copyNextRect) ? CopyCode : Preview;
     return Move;
 }
 - (void)mouseDown:(NSEvent *)event {
@@ -374,6 +397,8 @@ static const NSRect resizeRect = {{330, 101}, {20, 19}};
             }
             break;
         }
+        // Like Command-H, use the existing app icon without a separate Dock tile.
+        case Minimize: [NSApp hide:self]; break;
         case Close: [NSApp terminate:nil]; break;
         case CopyCode: [owner copyRow:owner.selected next:owner.next]; break;
         case Preview: owner.next = !owner.next; self.needsDisplay = YES; break;
@@ -412,6 +437,14 @@ static const NSRect resizeRect = {{330, 101}, {20, 19}};
     CGContextScaleCTM(g, NSWidth(self.bounds) / 350., NSHeight(self.bounds) / 120.);
     [self.art drawInRect:NSMakeRect(0, 0, 350, 120) fromRect:NSZeroRect
                operation:NSCompositingOperationCopy fraction:1 respectFlipped:YES hints:nil];
+    // The source image uses bottom-left coordinates. Reuse the right-arrow key.
+    CGFloat sx = self.art.size.width / 350., sy = self.art.size.height / 120.;
+    NSRect key = NSMakeRect(NSMinX(nextRect) * sx, (120 - NSMaxY(nextRect)) * sy,
+                            NSWidth(nextRect) * sx, NSHeight(nextRect) * sy);
+    [self.art drawInRect:minimizeRect fromRect:key operation:NSCompositingOperationCopy
+                fraction:1 respectFlipped:YES hints:nil];
+    [[self ink:Minimize] setFill];
+    NSRectFill(NSMakeRect(NSMidX(minimizeRect) - 5, 9, 10, 2));
     int row = state.selected;
     NSString *name = jx_count() ? str(jx_name(row)) : @"Set up accounts";
     NSString *code = jx_count() ? str(jx_code(row, state.next, 0)) : @"";
@@ -436,7 +469,7 @@ static const NSRect resizeRect = {{330, 101}, {20, 19}};
     text(@"◢", resizeRect, font, [self ink:Resize], NSTextAlignmentCenter);
     if (self.menuVisible) {
         [rgb(0x242733) setFill];
-        [[NSBezierPath bezierPathWithRoundedRect:NSMakeRect(15, 35, 320, 46) xRadius:4 yRadius:4] fill];
+        [[NSBezierPath bezierPathWithRoundedRect:zoomRect xRadius:4 yRadius:4] fill];
         for (int i = 0; i < 5; i++) {
             int z = 100 + i * 25;
             NSColor *ink = rgb(self.hover == ZoomFirst + i ? 0xffffff :
@@ -451,6 +484,18 @@ static const NSRect resizeRect = {{330, 101}, {20, 19}};
 
 @implementation JXList
 - (CGFloat)factor { return self.owner.zoom / 100.; }
+- (void)resetCursorRects {
+    [super resetCursorRects];
+    NSRect viewport = self.visibleRect;
+    if (NSIsEmptyRect(viewport)) return;
+    CGFloat h = 24 * self.factor + 3;
+    int limit = MIN(jx_count(), (int)ceil(NSMaxY(viewport) / h));
+    for (int i = MAX(0, (int)floor(NSMinY(viewport) / h)); i < limit; ++i) {
+        NSRect row = NSMakeRect(0, i * h + 3, NSWidth(self.bounds), h - 3);
+        NSRect area = NSIntersectionRect(row, viewport);
+        if (!NSIsEmptyRect(area)) [self addCursorRect:area cursor:NSCursor.pointingHandCursor];
+    }
+}
 - (NSInteger)actionAt:(NSPoint)p {
     CGFloat h = 24 * self.factor + 3;
     int row = (int)floor((p.y - 3) / h);
@@ -513,8 +558,19 @@ static NSWindow *newWindow(Class klass, NSWindowStyleMask style, NSString *title
     Class background = klass == JXWindow.class ? JXFlipped.class : JXBackground.class;
     window.contentView = [[background alloc] initWithFrame:NSMakeRect(0, 0, w, h)];
     window.restorable = NO;
-    [window center];
+    if (klass != JXWindow.class) [window center];
     return window;
+}
+
+static NSRect defaultDisplayFrame(NSSize size, NSRect work) {
+    CGFloat room = MIN(NSWidth(work) - size.width, NSHeight(work) - size.height);
+    CGFloat inset = MAX(0, MIN(size.height, room));
+    return NSMakeRect(NSMaxX(work) - size.width - inset, NSMaxY(work) - size.height - inset,
+                      size.width, size.height);
+}
+
+static NSRect fitDisplay(NSRect frame, NSRect work) {
+    return NSContainsRect(work, frame) ? frame : defaultDisplayFrame(frame.size, work);
 }
 
 static void makeMenus(void) {
@@ -560,9 +616,8 @@ static void makeMenus(void) {
 - (void)showDisplay {
     self.zoom = jx_zoom();
     self.copied = -1;
-    self.display = (JXWindow *)newWindow(JXWindow.class, NSWindowStyleMaskBorderless,
+    self.display = (JXWindow *)newWindow(JXWindow.class, NSWindowStyleMaskBorderless | NSWindowStyleMaskMiniaturizable,
         jx_demo() ? @"jAuthX Rust · Demo" : @"jAuthX Rust", 350, 120);
-    self.display.delegate = self;
     self.display.acceptsMouseMovedEvents = YES;
     self.display.backgroundColor = rgb(0x222531);
     self.panel = [[JXPanel alloc] initWithFrame:NSZeroRect];
@@ -587,8 +642,10 @@ static void makeMenus(void) {
     [self.display.contentView addSubview:self.panel];
     [self.display.contentView addSubview:self.strip];
     [self.display.contentView addSubview:self.scroll];
-    [self resizeDisplay];
-    [self.display center];
+    if (!jx_demo() && !NSProcessInfo.processInfo.environment[@"JAUTH_HOME"])
+        self.displayPositionKey = jx_public_profile() ? @"JAuthXPublicTopLeft" : @"JAuthXTopLeft";
+    [self placeDisplay];
+    self.display.delegate = self;
     [self.display makeKeyAndOrderFront:nil];
     [self tick];
     if (!jx_count()) [self edit];
@@ -597,9 +654,43 @@ static void makeMenus(void) {
     }
 }
 - (BOOL)applicationShouldHandleReopen:(NSApplication *)sender hasVisibleWindows:(BOOL)visible {
+    if (sender.isHidden) [sender unhide:nil];
+    if (self.display.isMiniaturized) [self.display deminiaturize:nil];
     [self.display makeKeyAndOrderFront:nil];
     [(self.editor ?: self.prompt) makeKeyAndOrderFront:nil];
     return YES;
+}
+- (void)placeDisplay {
+    // Check the original corner with today's zoom and list height, before
+    // AppKit can adjust an out-of-bounds saved frame to the screen edge.
+    [self resizeDisplay];
+    NSArray<NSScreen *> *screens = NSScreen.screens;
+    NSScreen *target = screens.firstObject;
+    if (!target) return;
+    NSRect frame = self.display.frame;
+    NSArray *point = self.displayPositionKey ?
+        [NSUserDefaults.standardUserDefaults arrayForKey:self.displayPositionKey] : nil;
+    if (point.count != 2 || ![point[0] isKindOfClass:NSNumber.class] || ![point[1] isKindOfClass:NSNumber.class]
+        || !isfinite([point[0] doubleValue]) || !isfinite([point[1] doubleValue])) {
+        [self.display setFrame:defaultDisplayFrame(frame.size, target.visibleFrame) display:NO];
+        return;
+    }
+    frame.origin = NSMakePoint([point[0] doubleValue], [point[1] doubleValue] - NSHeight(frame));
+    // Prefer the screen with the most overlap, or the primary if it was unplugged.
+    CGFloat best = 0;
+    for (NSScreen *screen in screens) {
+        NSRect overlap = NSIntersectionRect(frame, screen.frame);
+        CGFloat area = NSWidth(overlap) * NSHeight(overlap);
+        if (area > best) { best = area; target = screen; }
+    }
+    [self.display setFrame:fitDisplay(frame, target.visibleFrame) display:NO];
+}
+- (void)windowDidMove:(NSNotification *)note {
+    if (note.object != self.display || !self.displayPositionKey || self.resizingDisplay || !self.display.isVisible)
+        return;
+    NSRect frame = self.display.frame;
+    [NSUserDefaults.standardUserDefaults setObject:@[@(NSMinX(frame)), @(NSMaxY(frame))]
+                                           forKey:self.displayPositionKey];
 }
 - (void)listScrolled:(NSNotification *)note {
     if (!self.expanded) return;
@@ -608,6 +699,7 @@ static void makeMenus(void) {
     self.list.frame = viewport;
     // Keep drawing and hit testing in document coordinates.
     [self.list setBoundsOrigin:viewport.origin];
+    [self.display invalidateCursorRectsForView:self.list];
     self.list.needsDisplay = YES;
 }
 - (void)resizeDisplay {
@@ -620,8 +712,11 @@ static void makeMenus(void) {
         next.origin.x = MAX(NSMinX(bounds), MIN(next.origin.x, NSMaxX(bounds) - w));
         next.origin.y = MAX(NSMinY(bounds), MIN(next.origin.y, NSMaxY(bounds) - h - list));
     }
+    self.resizingDisplay = YES;
     [self.display setFrame:next display:NO];
+    self.resizingDisplay = NO;
     self.panel.frame = NSMakeRect(0, 0, w, h);
+    [self.display invalidateCursorRectsForView:self.panel];
     // Align the overlay to whole points and keep padding for antialiasing.
     self.strip.frame = NSIntegralRect(NSMakeRect(35 * w / 350, 89 * h / 120,
                                                  268 * w / 350, 7 * h / 120));
@@ -633,6 +728,7 @@ static void makeMenus(void) {
         [self.scroll tile];
         self.scroll.documentView.frame = NSMakeRect(0, 0, self.scroll.contentSize.width, MAX(list, fullList));
         [self listScrolled:nil];
+        [self.display invalidateCursorRectsForView:self.list];
         self.list.needsDisplay = YES;
     }
     self.panel.needsDisplay = YES;
@@ -1225,11 +1321,41 @@ static void makeMenus(void) {
 #define CHECK(cond) do { if (!(cond)) { fprintf(stderr, "UI self-test failed at line %d\n", __LINE__); exit(1); } } while (0)
     CHECK(jx_count() == 7 && self.zoom == 150 && !jx_allow_keychain() && !jx_keychain());
     CHECK(!jx_locked() && !jx_needs_setup() && !jx_public_profile());
-    self.expanded = NO;
+    // Demo has no saved position, just like the first launch of a new profile.
+    NSRect screen = NSScreen.screens.firstObject.visibleFrame;
+    NSRect initial = self.display.frame;
+    CGFloat gap = MAX(0, MIN(NSHeight(initial), MIN(NSWidth(screen) - NSWidth(initial),
+                                                  NSHeight(screen) - NSHeight(initial))));
+    CHECK(NSMaxX(screen) - NSMaxX(initial) == gap && NSMaxY(screen) - NSMaxY(initial) == gap);
+    // A move while expanded must survive reopening compact at a different zoom.
+    NSString *testName = NSUUID.UUID.UUIDString;
+    NSPoint corner = NSMakePoint(NSMinX(screen) + 17, NSMaxY(screen) - 17);
+    self.zoom = 100;
+    self.expanded = YES;
     [self resizeDisplay];
+    self.displayPositionKey = testName;
+    [self.display setFrameTopLeftPoint:corner];
+    self.displayPositionKey = nil;
+    [self.display center];
+    self.zoom = 150;
+    self.expanded = NO;
+    self.displayPositionKey = testName;
+    [self placeDisplay];
+    self.displayPositionKey = nil;
+    [NSUserDefaults.standardUserDefaults removeObjectForKey:testName];
+    CHECK(NSMinX(self.display.frame) == corner.x && NSMaxY(self.display.frame) == corner.y);
     CHECK(NSWidth(self.display.frame) == 350 && NSHeight(self.display.frame) == 120);
+    // A one-point overhang is enough. Test an offset screen and a short work area too.
+    NSRect work = NSMakeRect(-1600, 35, 1600, 900);
+    NSRect flush = NSMakeRect(-350, 815, 350, 120);
+    CHECK(NSEqualRects(fitDisplay(flush, work), flush));
+    CHECK(NSEqualRects(fitDisplay(NSOffsetRect(flush, 1, 0), work), NSMakeRect(-470, 695, 350, 120)));
+    NSRect expanded = NSMakeRect(-9999, -9999, 350, 396);
+    CHECK(NSEqualRects(fitDisplay(expanded, work), NSMakeRect(-746, 143, 350, 396)));
+    work.size.height = 450;
+    CHECK(NSEqualRects(fitDisplay(expanded, work), NSMakeRect(-404, 35, 350, 396)));
     const struct { JXAction action; int left, right, top; } buttons[] = {
-        {CycleBack, 204, 236, 0}, {Cycle, 240, 272, 0}, {Close, 320, 348, 0},
+        {CycleBack, 204, 236, 0}, {Cycle, 240, 272, 0}, {Minimize, 288, 316, 0}, {Close, 320, 348, 0},
         {Expand, 14, 86, 101}, {Edit, 242, 294, 101}, {Resize, 330, 350, 101}
     };
     for (size_t i = 0; i < sizeof(buttons) / sizeof(buttons[0]); ++i) {
@@ -1304,6 +1430,8 @@ static void makeMenus(void) {
     CHECK(NSWidth(self.display.frame) == 233 && NSHeight(self.panel.frame) == 80);
     CHECK([self.panel actionAt:NSMakePoint(146, 6)] == CycleBack);
     CHECK([self.panel actionAt:NSMakePoint(170, 6)] == Cycle);
+    CHECK([self.panel actionAt:NSMakePoint(201, 6)] == Minimize);
+    CHECK([self.panel actionAt:NSMakePoint(212, 6)] == Move);
     CHECK([self.panel actionAt:NSMakePoint(222, 6)] == Close);
     CHECK([self.panel actionAt:NSMakePoint(27, 74)] == Expand);
     CHECK([self.panel actionAt:NSMakePoint(178, 74)] == Edit);

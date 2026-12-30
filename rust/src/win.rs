@@ -35,6 +35,7 @@ enum Hit {
     Outside,
     Drag,
     Cycle(i32),
+    Minimize,
     Close,
     Show,
     Edit,
@@ -49,9 +50,11 @@ enum Hit {
 }
 
 // Action, left, top, width. Labels and clicks share the 350 × 120 bezel geometry.
-const BEZEL_KEYS: [(Hit, i32, i32, i32); 5] = [
+const MINIMIZE_KEY: (Hit, i32, i32, i32) = (Hit::Minimize, 288, 0, 28);
+const BEZEL_KEYS: [(Hit, i32, i32, i32); 6] = [
     (Hit::Cycle(-1), 204, 0, 32),
     (Hit::Cycle(1), 240, 0, 32),
+    MINIMIZE_KEY,
     (Hit::Close, 320, 0, 28),
     (Hit::Show, 14, 101, 72),
     (Hit::Edit, 242, 101, 52),
@@ -60,6 +63,22 @@ const KEY_HEIGHT: i32 = 19;
 
 fn cycle_account(selected: usize, count: usize, step: i32) -> usize {
     (selected as i32 + step).rem_euclid(count.max(1) as i32) as usize
+}
+
+unsafe fn monitor_info(monitor: HMONITOR) -> MONITORINFO {
+    let mut info = MONITORINFO {
+        cbSize: size_of::<MONITORINFO>() as u32,
+        ..Default::default()
+    };
+    if GetMonitorInfoW(monitor, &mut info) == 0 {
+        info.rcMonitor = RECT {
+            right: GetSystemMetrics(SM_CXSCREEN),
+            bottom: GetSystemMetrics(SM_CYSCREEN),
+            ..Default::default()
+        };
+        info.rcWork = info.rcMonitor;
+    }
+    info
 }
 
 #[derive(Clone, Copy)]
@@ -99,6 +118,30 @@ impl Layout {
             scale: h as f32 / 120.,
         }
     }
+    fn limit_list(mut self, height: i32) -> Self {
+        let visible = self.height.min(height.max(self.h));
+        self.max_scroll += self.height - visible;
+        self.height = visible;
+        self
+    }
+    fn startup_origin(self, saved: Option<(i32, i32)>, monitor: &MONITORINFO) -> (i32, i32) {
+        let work = monitor.rcWork;
+        let right = work.right - self.w;
+        let bottom = work.bottom - self.height;
+        if let Some((x, y)) = saved {
+            // Compare the origin against limits instead of adding dimensions
+            // to untrusted coordinates read from the preferences file.
+            if (work.left..=right).contains(&x) && (work.top..=bottom).contains(&y) {
+                return (x, y);
+            }
+        }
+        let gap = self
+            .height
+            .min(right - work.left)
+            .min(bottom - work.top)
+            .max(0);
+        (right.max(work.left) - gap, work.top + gap)
+    }
     fn x(self, n: i32) -> i32 {
         (n as f32 * self.w as f32 / 350.).round() as i32
     }
@@ -117,7 +160,9 @@ impl Layout {
     }
     fn thumb(self, scroll: i32) -> (i32, i32) {
         let ht = self.height - self.h;
-        let len = (ht * ht / (ht + self.max_scroll).max(1)).max(5 * self.gap);
+        let len = (ht * ht / (ht + self.max_scroll).max(1))
+            .max(5 * self.gap)
+            .min(ht);
         (self.h + (ht - len) * scroll / self.max_scroll.max(1), len)
     }
     fn hit(self, x: i32, y: i32, scroll: i32, menu: bool, n: usize) -> Hit {
@@ -182,6 +227,9 @@ struct Screen {
     editor: Cell<HWND>,
     zoom: Cell<u32>,
     dpi: Cell<u32>,
+    startup_height: Cell<i32>,
+    position: Cell<Option<(i32, i32)>>,
+    moving: Cell<bool>,
     expanded: Cell<bool>,
     next: Cell<bool>,
     menu: Cell<bool>,
@@ -200,6 +248,7 @@ impl Screen {
             self.shared.borrow().vault.rows.len(),
             self.expanded.get(),
         )
+        .limit_list(self.startup_height.get())
     }
     fn hit(&self, x: i32, y: i32) -> Hit {
         self.layout().hit(
@@ -215,6 +264,7 @@ impl Screen {
         InvalidateRect(h, null(), 0);
     }
     unsafe fn resize(&self, h: HWND, origin: Option<(i32, i32)>) {
+        self.startup_height.set(i32::MAX);
         let l = self.layout();
         self.scroll.set(self.scroll.get().min(l.max_scroll));
         self.hover.set(Hit::Outside);
@@ -229,6 +279,21 @@ impl Screen {
             SWP_NOACTIVATE | SWP_NOZORDER | if origin.is_none() { SWP_NOMOVE } else { 0 },
         );
         self.dirty(h);
+    }
+    unsafe fn remember_position(&self, h: HWND) {
+        let Some(previous) = self.position.get() else {
+            return;
+        };
+        if self.moving.get() || IsIconic(h) != 0 || IsZoomed(h) != 0 || IsWindowVisible(h) == 0 {
+            return;
+        }
+        // WM_MOVE only carries signed 16-bit coordinates.
+        let mut r = RECT::default();
+        if GetWindowRect(h, &mut r) != 0 && (r.left, r.top) != previous {
+            let point = (r.left, r.top);
+            self.position.set(Some(point));
+            self.shared.borrow().store.set_position(point);
+        }
     }
     unsafe fn pause_clock(&self, h: HWND) {
         if self.clock.take().is_some() {
@@ -297,6 +362,9 @@ impl Screen {
                     cycle_account(st.selected, st.vault.rows.len(), step)
                 };
                 self.select_account(index);
+            }
+            Hit::Minimize => {
+                PostMessageW(h, WM_SYSCOMMAND, SC_MINIMIZE as usize, 0);
             }
             Hit::Close => {
                 PostMessageW(h, WM_CLOSE, 0, 0);
@@ -441,6 +509,12 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
         }
         WM_PRINTCLIENT => s.surface.paint(s, wp as HDC),
         WM_ERASEBKGND => return 1,
+        WM_ENTERSIZEMOVE => s.moving.set(true),
+        WM_EXITSIZEMOVE => {
+            s.moving.set(false);
+            s.remember_position(h);
+        }
+        WM_MOVE => s.remember_position(h),
         WM_DPICHANGED => {
             s.dpi.set((wp & 65535) as u32);
             let r = &*(lp as *const RECT);
@@ -546,10 +620,14 @@ unsafe fn start(state: State, expanded: bool) -> crate::model::Result<()> {
         return Result::Ok(());
     }
     let zoom = shared.borrow().store.zoom();
+    let saved = shared.borrow().store.position();
     let screen = Box::new(Screen {
         editor: Cell::new(null_mut()),
         zoom: Cell::new(zoom),
         dpi: Cell::new(GetDpiForSystem()),
+        startup_height: Cell::new(i32::MAX),
+        position: Cell::new(None),
+        moving: Cell::new(false),
         expanded: Cell::new(expanded),
         next: Cell::new(false),
         menu: Cell::new(false),
@@ -574,7 +652,11 @@ unsafe fn start(state: State, expanded: bool) -> crate::model::Result<()> {
     if RegisterClassW(&class) == 0 {
         return Err("Cannot register window class.");
     }
-    let l = screen.layout();
+    // Start hidden on the monitor containing the saved corner, so
+    // GetDpiForWindow measures that monitor before we size the full layout.
+    let (x, y) = saved.unwrap_or_default();
+    let anchor = MonitorFromPoint(POINT { x, y }, MONITOR_DEFAULTTOPRIMARY);
+    let mut monitor = monitor_info(anchor);
     let title = if screen.shared.borrow().store.demo {
         w!("jAuthX Rust · Demo")
     } else {
@@ -585,10 +667,10 @@ unsafe fn start(state: State, expanded: bool) -> crate::model::Result<()> {
         class.lpszClassName,
         title,
         WS_POPUP | WS_SYSMENU | WS_MINIMIZEBOX,
-        (GetSystemMetrics(SM_CXSCREEN) - l.w) / 2,
-        (GetSystemMetrics(SM_CYSCREEN) - l.height) / 2,
-        l.w,
-        l.height,
+        monitor.rcWork.left,
+        monitor.rcWork.top,
+        1,
+        1,
         null_mut(),
         null_mut(),
         instance,
@@ -597,10 +679,43 @@ unsafe fn start(state: State, expanded: bool) -> crate::model::Result<()> {
     if h.is_null() {
         return Err("Cannot create the display.");
     }
-    SetWindowLongPtrW(h, GWLP_USERDATA, (&*screen as *const Screen) as isize);
     screen.dpi.set(GetDpiForWindow(h));
-    screen.resize(h, None);
+    let flags = SWP_NOACTIVATE | SWP_NOZORDER;
+    if let Some((x, y)) = saved {
+        let l = screen.layout();
+        let bounds = RECT {
+            left: x,
+            top: y,
+            right: x.saturating_add(l.w),
+            bottom: y.saturating_add(l.height),
+        };
+        // Pick the largest overlap, or the primary monitor if disconnected.
+        let target = MonitorFromRect(&bounds, MONITOR_DEFAULTTOPRIMARY);
+        if target != anchor {
+            monitor = monitor_info(target);
+            SetWindowPos(
+                h,
+                null_mut(),
+                monitor.rcWork.left,
+                monitor.rcWork.top,
+                1,
+                1,
+                flags,
+            );
+            screen.dpi.set(GetDpiForWindow(h));
+        }
+    }
+    let work = monitor.rcWork;
+    screen.startup_height.set(work.bottom - work.top);
+    let l = screen.layout();
+    let (x, y) = l.startup_origin(saved, &monitor);
+    if SetWindowPos(h, null_mut(), x, y, l.w, l.height, flags) == 0 {
+        DestroyWindow(h);
+        return Err("Cannot position the display.");
+    }
+    SetWindowLongPtrW(h, GWLP_USERDATA, (&*screen as *const Screen) as isize);
     ShowWindow(h, SW_SHOWNORMAL);
+    screen.position.set(Some((x, y)));
     if screen.clock.get().is_none() {
         screen.schedule(h);
     }
@@ -647,6 +762,82 @@ pub fn run(state: crate::model::Result<State>, expanded: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn restore_checks_every_edge_and_the_current_dpi() {
+        let mut monitor = MONITORINFO {
+            rcMonitor: RECT {
+                left: 0,
+                top: 0,
+                right: 1920,
+                bottom: 1080,
+            },
+            ..Default::default()
+        };
+        monitor.rcWork = RECT {
+            top: 40,
+            bottom: 1040,
+            ..monitor.rcMonitor
+        };
+        let l = Layout::new(100, 144, 7, false);
+        assert_eq!(l.startup_origin(None, &monitor), (1450, 160));
+        for p in [(0, 40), (1570, 920), (400, 200)] {
+            assert_eq!(l.startup_origin(Some(p), &monitor), p);
+        }
+        for p in [
+            (-1, 40),
+            (0, 39),
+            (1571, 40),
+            (0, 921),
+            (i32::MAX, i32::MIN),
+        ] {
+            assert_eq!(l.startup_origin(Some(p), &monitor), (1450, 160));
+        }
+
+        monitor.rcWork = RECT {
+            left: -1910,
+            top: -220,
+            right: -10,
+            bottom: 780,
+        };
+        let p = Some((-710, 540));
+        let retina = Layout::new(150, 192, 7, false);
+        assert_eq!(retina.startup_origin(p, &monitor), (-710, 540));
+        let outside = Some((-709, 540));
+        assert_eq!(l.startup_origin(outside, &monitor), (-709, 540));
+        assert_eq!(retina.startup_origin(outside, &monitor), (-950, 20));
+    }
+
+    #[test]
+    fn expanded_restore_uses_full_height_and_equal_insets() {
+        let mut monitor = MONITORINFO {
+            rcWork: RECT {
+                left: 0,
+                top: 40,
+                right: 1920,
+                bottom: 1040,
+            },
+            ..Default::default()
+        };
+        let l = Layout::new(150, 96, 7, true);
+        let saved = Some((1570, 920));
+        assert_eq!(l.height, 396);
+        assert_eq!(l.startup_origin(None, &monitor), (1174, 436));
+        assert_eq!(l.startup_origin(saved, &monitor), (1174, 436));
+        monitor.rcWork.right = 500;
+        assert_eq!(l.startup_origin(saved, &monitor), (0, 190));
+        monitor.rcWork.bottom = 520;
+        assert_eq!(l.startup_origin(saved, &monitor), (66, 124));
+        monitor.rcWork.bottom = 350;
+        let limited = l.limit_list(310);
+        assert_eq!(limited.startup_origin(saved, &monitor), (150, 40));
+        assert_eq!((limited.height, limited.max_scroll), (310, 86));
+        assert_eq!(
+            limited.hit(20, 300, limited.max_scroll, false, 7),
+            Hit::Row(6)
+        );
+    }
+
     #[test]
     fn lcd_surface_lifetime() {
         unsafe {
@@ -691,6 +882,9 @@ mod tests {
                 (220, 10, Hit::Cycle(-1)),
                 (238, 10, Hit::Drag),
                 (257, 10, Hit::Cycle(1)),
+                (286, 10, Hit::Drag),
+                (302, 10, Hit::Minimize),
+                (318, 10, Hit::Drag),
                 (334, 10, Hit::Close),
                 (192, 10, Hit::Drag),
                 (198, 111, Hit::Drag),

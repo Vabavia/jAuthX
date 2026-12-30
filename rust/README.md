@@ -15,8 +15,10 @@ On first launch, enter or import accounts and choose Save. Windows first asks yo
 For isolated file tests set `JAUTH_HOME` to an existing empty directory. The default build creates a `jauthx-public` subdirectory and never queries Keychain there. The `nostartpin` build uses `jauthx-rust` and requires the real local Keychain for macOS file storage. Use the default build or `--demo` for an isolated Mac test.
 
 * Use `<` and `>` to cycle through accounts in either direction. Next previews the following 30-second interval. Copy copies the prefix, six digits and suffix. Asterisks mark the optional parts. Clipboard managers can retain copied values.
+* Click `−` next to `x` to minimize to the Windows taskbar. On macOS the same button hides jAuthX like Command-H. Click its Dock icon to bring it back without a separate window thumbnail. The current account and list view are preserved.
 * Show opens the account list. Click a row to copy its current code. Use ↑ to select the main account. Hide collapses the list.
 * Drag the lower-right corner or right-click the display to set 100–200% zoom. The compact window is 233 × 80 logical pixels at 100% and 350 × 120 at 150%.
+* On first launch, the main window opens near the upper-right corner of the work area, one window height from both edges. On small screens both margins shrink equally. Drag the window to choose where it opens next time. Windows and macOS restore the saved position if the whole window fits, otherwise they use the first-launch position. Demo runs leave the saved position alone.
 * Edit uses the file PIN or macOS device owner authentication. Change PIN takes effect when you Save. The PIN is never exported.
 * Use QR file or Paste QR for a screenshot. Ctrl+V or Command+V accepts an image or one copied file. Check the staged rows before saving. Standard otpauth TOTP with SHA1, six digits and a 30-second period is supported.
 

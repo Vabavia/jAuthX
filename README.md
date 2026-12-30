@@ -15,6 +15,8 @@ A compact desktop authenticator for six-digit TOTP codes on Windows x64 and Appl
 
 - Use **<** and **>** to cycle through accounts. **Next** previews the next 30-second interval. **Copy** includes the optional prefix and suffix, indicated by asterisks.
 - Use **Show** to view multiple codes. Select the arrow on a row to make it the main account. Click the row itself to copy the code.
+- Drag the window to choose where it opens next time. If the saved position no longer fits, jAuthX opens near the upper-right corner of the work area.
+- Click **−** to minimize on Windows or hide the app on macOS. Click the taskbar or Dock icon to bring it back.
 - Drag the corner to resize or right-click to select a scale. The countdown pauses when the window is minimized on Windows or fully hidden on macOS.
 - Standard TOTP setup QR codes use SHA-1, six digits and a 30-second period. QR processing happens locally. Screenshots and clipboard history can contain sensitive information.
 
